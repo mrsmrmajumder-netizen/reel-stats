@@ -11,7 +11,7 @@
 <style>
   :root {
     --bg: #0e0f13; --card: #181a20; --line: #262932; --text: #f1f2f5; --muted: #8b8f9c;
-    --yt: #ff3b30; --ig: #e1306c; --fb: #1877f2; --accent: #ffcc00;
+    --yt: #ff0033; --ig: #e1306c; --fb: #1877f2; --up: #3ddc84;
   }
   * { box-sizing: border-box; }
   html, body { margin: 0; background: var(--bg); color: var(--text);
@@ -22,49 +22,79 @@
   .top h1 { font-size: 17px; margin: 0; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .top small { display: block; font-weight: 400; color: var(--muted); font-size: 12px; }
   button { font: inherit; color: var(--text); background: var(--card); border: 1px solid var(--line);
-    border-radius: 999px; padding: 7px 13px; cursor: pointer; }
-  button:active { transform: scale(.97); }
+    border-radius: 999px; padding: 7px 13px; cursor: pointer; transition: transform .12s, background .2s; }
+  button:active { transform: scale(.95); }
   #refresh.spin svg { animation: spin .8s linear infinite; }
   @keyframes spin { to { transform: rotate(360deg); } }
+
+  .logo { width: 18px; height: 18px; flex: none; display: block; }
   .totals { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
-  .tot { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 7px 10px; }
-  .tot b { display: block; font-size: 17px; font-variant-numeric: tabular-nums; }
-  .tot span { font-size: 11px; color: var(--muted); display: flex; align-items: center; gap: 5px; }
-  .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex: none; }
+  .tot { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px;
+    display: flex; align-items: center; gap: 8px; position: relative; overflow: hidden; }
+  .tot::after { content: ""; position: absolute; inset: auto 0 0 0; height: 2px; background: var(--c); opacity: .8; }
+  .tot .logo { width: 22px; height: 22px; }
+  .tot b { display: block; font-size: 17px; font-variant-numeric: tabular-nums; line-height: 1.1; }
+  .tot small { display: block; font-size: 10.5px; color: var(--muted); }
   .controls { display: flex; gap: 6px; margin-top: 10px; overflow-x: auto; scrollbar-width: none; }
   .controls button { font-size: 13px; padding: 5px 11px; white-space: nowrap; }
   .controls button.on { background: var(--text); color: var(--bg); border-color: var(--text); }
   .banner { margin: 10px 14px 0; padding: 9px 12px; border-radius: 10px; font-size: 13px;
     background: #2a2410; border: 1px solid #5a4a12; color: #ffe08a; }
   .banner.err { background: #2a1214; border-color: #6a2026; color: #ffb3b8; }
+
   main { padding: 12px 10px calc(30px + env(safe-area-inset-bottom)); display: grid;
     grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px; max-width: 1100px; margin: 0 auto; }
-  .reel { background: var(--card); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; display: flex; flex-direction: column; }
-  .cover { position: relative; aspect-ratio: 9 / 16; background: #23252d center / cover no-repeat; display: block; color: #fff; text-decoration: none; }
-  .cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .reel { background: var(--card); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; display: flex; flex-direction: column;
+    animation: rise .45s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--i) * 45ms); }
+  @keyframes rise { from { opacity: 0; transform: translateY(14px) scale(.98); } }
+  .cover { position: relative; aspect-ratio: 9 / 16; background: #23252d; display: block; color: #fff; cursor: pointer; overflow: hidden; }
+  .cover img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .35s, filter .35s; }
+  .reel.open .cover img { transform: scale(1.06); filter: blur(3px) brightness(.55); }
   .cover .ph { position: absolute; inset: 0; display: grid; place-items: center; padding: 14px; text-align: center;
     font-weight: 600; font-size: 14px; background: linear-gradient(160deg, #3a2f5c, #1d2a44); }
   .cover .date { position: absolute; left: 6px; top: 6px; font-size: 11px; background: rgba(0,0,0,.65);
     padding: 2px 7px; border-radius: 999px; }
   .cover .sum { position: absolute; left: 0; right: 0; bottom: 0; padding: 22px 8px 6px; font-size: 12px;
-    background: linear-gradient(transparent, rgba(0,0,0,.85)); font-weight: 600; }
+    background: linear-gradient(transparent, rgba(0,0,0,.85)); font-weight: 600; transition: opacity .2s; }
+  .reel.open .cover .sum, .reel.open .cover .date { opacity: 0; }
+
+  /* platform picker shown on the poster */
+  .pick { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+    opacity: 0; pointer-events: none; transition: opacity .2s; }
+  .reel.open .pick { opacity: 1; pointer-events: auto; }
+  .pick .hint { font-size: 11.5px; color: #e6e6ea; margin-bottom: 2px; }
+  .pick a { display: flex; align-items: center; gap: 8px; width: 78%; padding: 8px 10px; border-radius: 12px; text-decoration: none; color: #fff;
+    background: rgba(20,20,26,.72); border: 1px solid rgba(255,255,255,.14); backdrop-filter: blur(6px);
+    transform: translateY(10px) scale(.9); opacity: 0; transition: transform .28s cubic-bezier(.2,.9,.3,1.3), opacity .2s, background .15s; }
+  .reel.open .pick a { transform: none; opacity: 1; }
+  .reel.open .pick a:nth-of-type(2) { transition-delay: .04s; }
+  .reel.open .pick a:nth-of-type(3) { transition-delay: .08s; }
+  .pick a:active { background: rgba(255,255,255,.18); }
+  .pick a .logo { width: 26px; height: 26px; }
+  .pick a span { font-size: 12.5px; font-weight: 600; line-height: 1.15; }
+  .pick a small { display: block; font-weight: 400; color: #c9cad2; font-size: 11px; }
+
   .title { font-size: 12.5px; padding: 7px 9px 4px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
     overflow: hidden; min-height: 2.7em; color: #d9dbe1; }
   .rows { padding: 2px 6px 7px; }
-  .row { display: grid; grid-template-columns: 26px 1fr 1fr; align-items: center; gap: 4px; padding: 5px 4px;
-    border-top: 1px solid var(--line); font-size: 13px; font-variant-numeric: tabular-nums; text-decoration: none; color: inherit; }
-  .row:first-child { border-top: 0; }
-  .row .p { font-size: 10px; font-weight: 700; color: #fff; border-radius: 5px; text-align: center; padding: 2px 0; }
-  .row .v, .row .l { display: flex; align-items: center; gap: 4px; }
-  .row svg { width: 13px; height: 13px; flex: none; opacity: .75; }
+  .row { display: grid; grid-template-columns: 22px 1fr 1fr; align-items: center; gap: 4px; padding: 5px 4px; border-radius: 8px;
+    border-top: 1px solid var(--line); font-size: 13px; font-variant-numeric: tabular-nums; text-decoration: none; color: inherit; transition: background .15s; }
+  .row:first-child { border-top-color: transparent; }
+  a.row:active { background: #22252d; }
+  .row .v, .row .l { display: flex; align-items: center; gap: 4px; white-space: nowrap; }
+  .row .ic { width: 13px; height: 13px; flex: none; opacity: .7; }
   .row.off { color: var(--muted); font-size: 11.5px; }
-  .row.off .p { opacity: .45; }
+  .row.off .logo { opacity: .35; filter: grayscale(1); }
   .row.off .na { grid-column: 2 / 4; }
+  .up { color: var(--up); font-size: 10.5px; font-weight: 700; animation: pop .6s ease-out both; }
+  @keyframes pop { 0% { transform: scale(.4); opacity: 0; } 60% { transform: scale(1.25); opacity: 1; } 100% { transform: scale(1); } }
+
   .more { grid-column: 1 / -1; justify-self: center; margin-top: 6px; }
   .empty { grid-column: 1 / -1; text-align: center; color: var(--muted); padding: 40px 10px; }
   .skel { aspect-ratio: 9 / 16; border-radius: 14px; background: linear-gradient(90deg, #181a20, #22252d, #181a20);
     background-size: 200% 100%; animation: sh 1.2s infinite; }
   @keyframes sh { to { background-position: -200% 0; } }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 </style>
 </head>
 <body>
@@ -75,11 +105,7 @@
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-2.6-6.4M21 4v5h-5"/></svg>
     </button>
   </div>
-  <div class="totals">
-    <div class="tot"><span><i class="dot" style="background:var(--yt)"></i>YouTube views</span><b id="t-yt">—</b></div>
-    <div class="tot"><span><i class="dot" style="background:var(--ig)"></i>Insta views</span><b id="t-ig">—</b></div>
-    <div class="tot"><span><i class="dot" style="background:var(--fb)"></i>FB views</span><b id="t-fb">—</b></div>
-  </div>
+  <div class="totals" id="totals"></div>
   <div class="controls">
     <button data-sort="new" class="on">Newest</button>
     <button data-sort="views">Most views</button>
@@ -90,13 +116,27 @@
 <div id="banners"></div>
 <main id="grid"></main>
 
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <radialGradient id="igGrad" cx="30%" cy="107%" r="150%">
+      <stop offset="0" stop-color="#fdf497"/><stop offset=".05" stop-color="#fdf497"/>
+      <stop offset=".45" stop-color="#fd5949"/><stop offset=".6" stop-color="#d6249f"/><stop offset=".9" stop-color="#285AEB"/>
+    </radialGradient>
+  </defs>
+</svg>
+
 <script>
-const ICON_EYE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>';
-const ICON_HEART = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.1 0 3.5 1.2 5.3 3.1 1.8-1.9 3.2-3.1 5.3-3.1 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21z"/></svg>';
+const LOGO = {
+  yt: '<svg class="logo" viewBox="0 0 24 24" aria-label="YouTube"><rect x="1" y="4.5" width="22" height="15" rx="4.5" fill="#FF0033"/><path d="M9.8 8.6v6.8l5.9-3.4z" fill="#fff"/></svg>',
+  ig: '<svg class="logo" viewBox="0 0 24 24" aria-label="Instagram"><rect x="1.5" y="1.5" width="21" height="21" rx="6" fill="url(#igGrad)"/><rect x="5.6" y="5.6" width="12.8" height="12.8" rx="3.8" fill="none" stroke="#fff" stroke-width="1.7"/><circle cx="12" cy="12" r="3.1" fill="none" stroke="#fff" stroke-width="1.7"/><circle cx="16.3" cy="7.7" r="1" fill="#fff"/></svg>',
+  fb: '<svg class="logo" viewBox="0 0 24 24" aria-label="Facebook"><circle cx="12" cy="12" r="11" fill="#1877F2"/><path d="M13.4 23v-8.2h2.7l.4-3.2h-3.1V9.6c0-.9.3-1.6 1.6-1.6h1.7V5.2c-.3 0-1.3-.1-2.4-.1-2.4 0-4 1.4-4 4.1v2.4H7.6v3.2h2.7V23z" fill="#fff"/></svg>',
+};
+const ICON_EYE = '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+const ICON_HEART = '<svg class="ic" viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.1 0 3.5 1.2 5.3 3.1 1.8-1.9 3.2-3.1 5.3-3.1 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21z"/></svg>';
 const PLAT = [
-  { id: "yt", name: "YT", color: "var(--yt)" },
-  { id: "ig", name: "IG", color: "linear-gradient(45deg,#f58529,#dd2a7b,#8134af)" },
-  { id: "fb", name: "FB", color: "var(--fb)" },
+  { id: "yt", name: "YouTube", color: "var(--yt)" },
+  { id: "ig", name: "Instagram", color: "var(--ig)" },
+  { id: "fb", name: "Facebook", color: "var(--fb)" },
 ];
 
 const state = { data: null, sort: "new", shortsOnly: true, pages: 1 };
@@ -105,6 +145,11 @@ const fmtShort = new Intl.NumberFormat("en", { notation: "compact", maximumFract
 const fmtFull = new Intl.NumberFormat("en-IN");
 const n = (v) => (v === null || v === undefined ? "—" : fmtShort.format(v));
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+// Views from the previous load, to show "+N" growth since you last looked.
+let prevViews = {};
+try { prevViews = JSON.parse(localStorage.getItem("reelstats-prev")) || {}; } catch {}
+let shownTotals = { yt: 0, ig: 0, fb: 0 };
 
 function ago(iso) {
   const s = (Date.now() - Date.parse(iso)) / 1000;
@@ -127,19 +172,56 @@ function visibleReels() {
   return list;
 }
 
+// Count a number up smoothly from -> to inside el.
+function countUp(el, from, to) {
+  if (from === to || to == null) { el.textContent = n(to); return; }
+  const t0 = performance.now(), dur = 700;
+  const step = (t) => {
+    const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3);
+    el.textContent = n(Math.round(from + (to - from) * e));
+    if (k < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+
 function row(r, p, status) {
   const s = r[p.id];
   if (!s) {
     const msg = status === "not_connected" ? "not connected" : status === "error" ? "error" : "no match";
-    return `<div class="row off"><span class="p" style="background:${p.color}">${p.name}</span><span class="na">${msg}</span></div>`;
+    return `<div class="row off">${LOGO[p.id]}<span class="na">${msg}</span></div>`;
   }
+  const key = r.key + ":" + p.id;
+  const before = prevViews[key];
+  const gain = before != null && s.views != null && s.views > before ? s.views - before : 0;
   const tag = s.url && s.url !== "#" ? "a" : "div";
   const href = tag === "a" ? ` href="${esc(s.url)}" target="_blank" rel="noopener"` : "";
-  return `<${tag} class="row"${href}>
-    <span class="p" style="background:${p.color}">${p.name}</span>
-    <span class="v" title="${s.views == null ? "" : fmtFull.format(s.views) + " views"}">${ICON_EYE}${n(s.views)}</span>
+  return `<${tag} class="row"${href} title="Open on ${p.name}">
+    ${LOGO[p.id]}
+    <span class="v" title="${s.views == null ? "" : fmtFull.format(s.views) + " views"}">${ICON_EYE}${n(s.views)}${gain ? ` <span class="up">+${n(gain)}</span>` : ""}</span>
     <span class="l" title="${s.likes == null ? "likes hidden" : fmtFull.format(s.likes) + " likes"}">${ICON_HEART}${n(s.likes)}</span>
   </${tag}>`;
+}
+
+function picker(r) {
+  const links = PLAT.filter((p) => r[p.id]?.url && r[p.id].url !== "#");
+  if (!links.length) return "";
+  return `<div class="pick"><div class="hint">Open on</div>${links.map((p) =>
+    `<a href="${esc(r[p.id].url)}" target="_blank" rel="noopener">${LOGO[p.id]}<span>${p.name}<small>${n(r[p.id].views)} views</small></span></a>`
+  ).join("")}</div>`;
+}
+
+function renderTotals(d, reels) {
+  const box = $("#totals");
+  if (!box.children.length)
+    box.innerHTML = PLAT.map((p) => `<div class="tot" style="--c:${p.color}">${LOGO[p.id]}<div><b id="t-${p.id}">—</b><small>views</small></div></div>`).join("");
+  for (const p of PLAT) {
+    const st = d.platforms?.[p.id], el = $("#t-" + p.id);
+    if (st === "not_connected") { el.textContent = "Not linked"; continue; }
+    if (st === "error") { el.textContent = "Error"; continue; }
+    const v = reels.reduce((a, r) => a + (r[p.id]?.views || 0), 0);
+    countUp(el, shownTotals[p.id], v);
+    shownTotals[p.id] = v;
+  }
 }
 
 function render() {
@@ -149,10 +231,7 @@ function render() {
   $("#ch").innerHTML = `${esc(d.channel?.title || "Reel Stats")}<small id="upd">${
     (d.channel?.subscribers != null ? fmtShort.format(d.channel.subscribers) + " subscribers · " : "") + (d.meta?.igFollowers != null ? fmtShort.format(d.meta.igFollowers) + " IG followers · " : "")
   }Updated ${new Date(d.updatedAt).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}</small>`;
-  for (const p of PLAT) {
-    const st = d.platforms?.[p.id];
-    $("#t-" + p.id).textContent = st === "not_connected" ? "Not linked" : st === "error" ? "Error" : n(reels.reduce((a, r) => a + (r[p.id]?.views || 0), 0));
-  }
+  renderTotals(d, reels);
 
   const b = [];
   if (d.demo) b.push(`<div class="banner"><b>DEMO</b> — these are sample numbers. ${
@@ -163,19 +242,18 @@ function render() {
     if (!(p === "fb" && msg === d.errors.ig)) b.push(`<div class="banner err">${esc(msg)}</div>`);
   $("#banners").innerHTML = b.join("");
 
-  const html = reels.map((r) => {
+  const html = reels.map((r, i) => {
     // Always prefer the Instagram cover; fall back to YouTube, then Facebook.
     const covers = [r.ig?.thumb, r.thumb, r.fb?.thumb].filter(Boolean);
     const cover = covers.length
       ? `<img src="${esc(covers[0])}" data-alt="${esc(covers.slice(1).join(" "))}" alt="" loading="lazy" onerror="const a=(this.dataset.alt||'').split(' ').filter(Boolean);if(a.length){this.src=a.shift();this.dataset.alt=a.join(' ')}else{this.remove()}">`
       : `<div class="ph">${esc(r.title)}</div>`;
-    const link = r.yt?.url && r.yt.url !== "#" ? r.yt.url : null;
-    const allViews = total(r, "views");
-    return `<article class="reel">
-      <${link ? `a href="${esc(link)}" target="_blank" rel="noopener"` : "div"} class="cover">
+    return `<article class="reel" style="--i:${Math.min(i, 12)}">
+      <div class="cover" role="button" tabindex="0" aria-label="Choose where to open">
         ${cover}<span class="date">${ago(r.publishedAt)}</span>
-        <span class="sum">${ICON_EYE.replace("<svg", '<svg style="width:12px;height:12px;vertical-align:-2px"')} ${n(allViews)} total views</span>
-      </${link ? "a" : "div"}>
+        <span class="sum">${ICON_EYE.replace('class="ic"', 'class="ic" style="width:12px;height:12px;vertical-align:-2px;opacity:1"')} ${n(total(r, "views"))} total views</span>
+        ${picker(r)}
+      </div>
       <div class="title">${esc(r.title)}</div>
       <div class="rows">${PLAT.map((p) => row(r, p, d.platforms?.[p.id])).join("")}</div>
     </article>`;
@@ -185,6 +263,22 @@ function render() {
   $("#grid").innerHTML = (html || `<div class="empty">No reels found${state.shortsOnly ? ". Try turning off \"Shorts only\"." : "."}</div>`) + more;
   $("#more")?.addEventListener("click", () => { state.pages = Math.min(state.pages + 1, 4); load(); });
 }
+
+// Tap a poster: show the platform picker on it. Tap again (or elsewhere) to close.
+$("#grid").addEventListener("click", (e) => {
+  if (e.target.closest(".pick a")) { closePickers(); return; }
+  const cover = e.target.closest(".cover");
+  const reel = cover?.closest(".reel");
+  const wasOpen = reel?.classList.contains("open");
+  closePickers();
+  if (reel && !wasOpen) reel.classList.add("open");
+});
+document.addEventListener("click", (e) => { if (!e.target.closest("#grid")) closePickers(); });
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") closePickers();
+  if (e.key === "Enter" && e.target.classList?.contains("cover")) e.target.click();
+});
+function closePickers() { document.querySelectorAll(".reel.open").forEach((x) => x.classList.remove("open")); }
 
 async function load() {
   const btn = $("#refresh");
@@ -196,6 +290,13 @@ async function load() {
     const res = await fetch("/api/stats?" + q);
     const data = await res.json().catch(() => ({ error: "Unexpected server response (" + res.status + ")" }));
     if (data.error) throw new Error(data.error);
+    // Remember what was on screen before this load, for the "+N" badges.
+    if (state.data && !state.data.demo) {
+      const snap = {};
+      for (const r of state.data.reels) for (const p of PLAT) if (r[p.id]?.views != null) snap[r.key + ":" + p.id] = r[p.id].views;
+      prevViews = snap;
+      localStorage.setItem("reelstats-prev", JSON.stringify(snap));
+    }
     state.data = data;
     localStorage.setItem("reelstats", JSON.stringify(data));
     render();
@@ -216,6 +317,7 @@ $("#shorts").addEventListener("click", (e) => {
 });
 $("#refresh").addEventListener("click", load);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) load(); });
+setInterval(() => { if (!document.hidden) load(); }, 5 * 60 * 1000); // auto refresh every 5 min
 
 try { const cached = JSON.parse(localStorage.getItem("reelstats")); if (cached?.reels) { state.data = cached; render(); } } catch {}
 load();
