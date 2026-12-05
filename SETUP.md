@@ -34,7 +34,26 @@
 2. Upore dane **⋮**, tarpor **Add to Home screen**, tarpor **Install**.
 3. Ekhon home screen e "Reel Stats" icon thakbe. PC bondho thakleo chalbe.
 
-## Step 5 (pore): Instagram ar Facebook
-1. Instagram ke **Creator** account e switch koro (Settings, tarpor Account type and tools).
-2. Instagram ke tomar FB Page er sathe connect koro (Edit profile, tarpor Page).
-3. Claude ke bolo, Meta token er guide ar code dibe.
+## Step 5: Instagram ar Facebook (Meta token)
+Ekta Page token diye FB Page er reel ar Page e link kora Instagram, dutoi ashe.
+
+**A. Instagram ready koro**
+1. Instagram e **☰**, tarpor **Settings and activity**, tarpor **Account type and tools**, tarpor **Switch to professional account**, tarpor **Creator**.
+2. Instagram e **Edit profile**, tarpor **Page**, tarpor tomar FB Page connect koro.
+
+**B. Meta app banao**
+1. https://developers.facebook.com e jao, je FB account Page chalay seta diye login koro. Prothombar hole developer hishebe register koro.
+2. **My Apps**, tarpor **Create app**. Nam: `Reel Stats`. Use case: **Other**, type: **Business**, tarpor create.
+
+**C. Token neo**
+1. **Tools**, tarpor **Graph API Explorer**. Dane **Meta App** e `Reel Stats` select koro.
+2. **Permissions** e egulo add koro: `pages_show_list`, `pages_read_engagement`, `read_insights`, `instagram_basic`, `instagram_manage_insights`, `business_management`.
+3. **Generate Access Token**. Popup e tomar Page ar Instagram account select kore allow koro.
+4. Token copy koro, tarpor **Tools**, tarpor **Access Token Debugger** e paste koro, tarpor **Debug**. Niche **Extend Access Token** e click koro, notun token copy koro.
+5. Graph API Explorer e phire jao. Access Token box e ei notun token paste koro. Query te likho `me/accounts?fields=name,access_token`, tarpor **Submit**.
+6. Result e tomar Page er `access_token` copy koro. Etai **Page token**.
+7. Access Token Debugger e Page token ta check koro: **Expires: Never** dekhale perfect.
+
+**D. Token boshao**
+1. PC te `.env` file e `# META_PAGE_TOKEN=...` line ta khuje sheshe `#` ar space muche dao, ar `=` er por Page token paste koro. Save koro.
+2. Netlify te **Environment variables** e `META_PAGE_TOKEN` add koro (secret tik dao, scope Functions). Tarpor **Trigger deploy**.
