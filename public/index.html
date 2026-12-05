@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="bn">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -81,10 +81,10 @@
     <div class="tot"><span><i class="dot" style="background:var(--fb)"></i>FB views</span><b id="t-fb">—</b></div>
   </div>
   <div class="controls">
-    <button data-sort="new" class="on">Notun age</button>
+    <button data-sort="new" class="on">Newest</button>
     <button data-sort="views">Most views</button>
     <button data-sort="likes">Most likes</button>
-    <button id="shorts" class="on" title="3 minute er choto video gulo">Shudhu Shorts</button>
+    <button id="shorts" class="on" title="Only videos up to 3 minutes">Shorts only</button>
   </div>
 </header>
 <div id="banners"></div>
@@ -108,9 +108,10 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "
 
 function ago(iso) {
   const s = (Date.now() - Date.parse(iso)) / 1000;
-  if (s < 3600) return Math.max(1, Math.round(s / 60)) + " min age";
-  if (s < 86400) return Math.round(s / 3600) + " ghonta age";
-  if (s < 86400 * 30) return Math.round(s / 86400) + " din age";
+  const u = (v, w) => v + " " + w + (v === 1 ? "" : "s") + " ago";
+  if (s < 3600) return u(Math.max(1, Math.round(s / 60)), "min");
+  if (s < 86400) return u(Math.round(s / 3600), "hour");
+  if (s < 86400 * 30) return u(Math.round(s / 86400), "day");
   return new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
 }
 
@@ -129,7 +130,7 @@ function visibleReels() {
 function row(r, p, status) {
   const s = r[p.id];
   if (!s) {
-    const msg = status === "not_connected" ? "connect baki" : "paoa jay ni";
+    const msg = status === "not_connected" ? "not connected" : "not found";
     return `<div class="row off"><span class="p" style="background:${p.color}">${p.name}</span><span class="na">${msg}</span></div>`;
   }
   const tag = s.url && s.url !== "#" ? "a" : "div";
@@ -147,17 +148,17 @@ function render() {
   const reels = visibleReels();
   $("#ch").innerHTML = `${esc(d.channel?.title || "Reel Stats")}<small id="upd">${
     d.channel?.subscribers != null ? fmtShort.format(d.channel.subscribers) + " subscribers · " : ""
-  }Update: ${new Date(d.updatedAt).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}</small>`;
+  }Updated ${new Date(d.updatedAt).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}</small>`;
   for (const p of PLAT) {
     const st = d.platforms?.[p.id];
-    $("#t-" + p.id).textContent = st === "not_connected" ? "baki" : n(reels.reduce((a, r) => a + (r[p.id]?.views || 0), 0));
+    $("#t-" + p.id).textContent = st === "not_connected" ? "Not linked" : n(reels.reduce((a, r) => a + (r[p.id]?.views || 0), 0));
   }
 
   const b = [];
-  if (d.demo) b.push(`<div class="banner"><b>DEMO</b> — egulo nokol number. ${
-    d.missing?.length ? "Netlify te " + d.missing.join(" ar ") + " boshale real data ashbe." : ""}</div>`);
+  if (d.demo) b.push(`<div class="banner"><b>DEMO</b> — these are sample numbers. ${
+    d.missing?.length ? "Add " + d.missing.join(" and ") + " in Netlify to see real data." : ""}</div>`);
   if (!d.demo && (d.platforms?.ig === "not_connected" || d.platforms?.fb === "not_connected"))
-    b.push(`<div class="banner">Instagram ar Facebook ekhono connect kora hoy ni. Meta token boshale nije theke ashbe.</div>`);
+    b.push(`<div class="banner">Instagram and Facebook are not connected yet. They will appear once the Meta token is added.</div>`);
   $("#banners").innerHTML = b.join("");
 
   const html = reels.map((r) => {
@@ -169,15 +170,15 @@ function render() {
     return `<article class="reel">
       <${link ? `a href="${esc(link)}" target="_blank" rel="noopener"` : "div"} class="cover">
         ${cover}<span class="date">${ago(r.publishedAt)}</span>
-        <span class="sum">${ICON_EYE.replace("<svg", '<svg style="width:12px;height:12px;vertical-align:-2px"')} ${n(allViews)} mot views</span>
+        <span class="sum">${ICON_EYE.replace("<svg", '<svg style="width:12px;height:12px;vertical-align:-2px"')} ${n(allViews)} total views</span>
       </${link ? "a" : "div"}>
       <div class="title">${esc(r.title)}</div>
       <div class="rows">${PLAT.map((p) => row(r, p, d.platforms?.[p.id])).join("")}</div>
     </article>`;
   }).join("");
 
-  const more = d.hasMore ? `<button class="more" id="more">Aro purono reel dekho</button>` : "";
-  $("#grid").innerHTML = (html || `<div class="empty">Kono reel paoa jay ni${state.shortsOnly ? ". \"Shudhu Shorts\" bondho kore dekho." : "."}</div>`) + more;
+  const more = d.hasMore ? `<button class="more" id="more">Load older reels</button>` : "";
+  $("#grid").innerHTML = (html || `<div class="empty">No reels found${state.shortsOnly ? ". Try turning off \"Shorts only\"." : "."}</div>`) + more;
   $("#more")?.addEventListener("click", () => { state.pages = Math.min(state.pages + 1, 4); load(); });
 }
 
@@ -189,7 +190,7 @@ async function load() {
     const q = new URLSearchParams({ pages: state.pages, r: Date.now() });
     if (new URLSearchParams(location.search).get("demo") === "1") q.set("demo", "1");
     const res = await fetch("/api/stats?" + q);
-    const data = await res.json().catch(() => ({ error: "Server theke thik uttor ashe ni (" + res.status + ")" }));
+    const data = await res.json().catch(() => ({ error: "Unexpected server response (" + res.status + ")" }));
     if (data.error) throw new Error(data.error);
     state.data = data;
     localStorage.setItem("reelstats", JSON.stringify(data));

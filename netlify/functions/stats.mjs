@@ -23,11 +23,11 @@ async function ytGet(path, params, key) {
     const reason = data?.error?.errors?.[0]?.reason || "";
     const msg = data?.error?.message || `HTTP ${res.status}`;
     if (reason === "quotaExceeded" || reason === "dailyLimitExceeded")
-      throw new UserError("YouTube er aajker quota shesh. Kal abar cholbe.");
+      throw new UserError("YouTube daily quota is used up. It will work again tomorrow.");
     if (res.status === 400 && /API key/i.test(msg))
-      throw new UserError("YouTube API key ta thik na. Netlify te YT_API_KEY check koro.");
+      throw new UserError("The YouTube API key is invalid. Check YT_API_KEY in Netlify.");
     if (res.status === 403)
-      throw new UserError("YouTube API key e permission nei: " + msg);
+      throw new UserError("The YouTube API key is not allowed: " + msg);
     throw new UserError("YouTube error: " + msg);
   }
   return data;
@@ -56,7 +56,7 @@ const num = (v) => (v === undefined || v === null ? null : Number(v));
 
 async function fetchYouTube(key, channelInput, pages) {
   const ch = parseChannel(channelInput);
-  if (!ch) throw new UserError("YT_CHANNEL e channel link ba @handle dao.");
+  if (!ch) throw new UserError("Set YT_CHANNEL to your channel link or @handle.");
 
   const chData = await ytGet(
     "/channels",
@@ -64,7 +64,7 @@ async function fetchYouTube(key, channelInput, pages) {
     key
   );
   const channel = chData.items?.[0];
-  if (!channel) throw new UserError(`YouTube channel paoa jay ni: ${channelInput}`);
+  if (!channel) throw new UserError(`YouTube channel not found: ${channelInput}`);
   const uploads = channel.contentDetails.relatedPlaylists.uploads;
 
   const ids = [];
@@ -159,12 +159,12 @@ function mergeReels(yt, ig, fb) {
 function demoData() {
   const now = Date.now();
   const titles = [
-    "Thor er hammer keno uthate pare na Captain?",
-    "Loki ki asholei villain?",
-    "Iron Man er sesh dialogue er secret",
-    "Doctor Strange 14 million future",
-    "Spider-Man er suit er hidden detail",
-    "Thanos er snap er physics",
+    "Why can Cap lift the hammer?",
+    "Is Loki really a villain?",
+    "The secret of Tony's last line",
+    "Strange and the 14 million futures",
+    "Hidden detail in the Spider-Man suit",
+    "The physics of the snap",
   ];
   const reels = titles.map((title, i) => {
     const base = Math.round(80000 / (i + 1) + (i * 3137) % 9000);
@@ -222,7 +222,7 @@ export default async (req) => {
       { headers }
     );
   } catch (e) {
-    const message = e instanceof UserError ? e.message : "Kichu ekta gondogol hoyeche: " + e.message;
+    const message = e instanceof UserError ? e.message : "Something went wrong: " + e.message;
     return new Response(JSON.stringify({ error: message }), { status: 502, headers: { ...headers, "netlify-cdn-cache-control": "no-store" } });
   }
 };
