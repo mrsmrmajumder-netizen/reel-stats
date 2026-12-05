@@ -119,7 +119,7 @@ async function fetchYouTube(key, channelInput, pages) {
 // Instagram professional account linked to that Page.
 
 function graphBase() {
-  return `https://graph.facebook.com/${env("GRAPH_VERSION") || "v23.0"}`;
+  return `https://graph.facebook.com/${env("GRAPH_VERSION") || "v27.0"}`;
 }
 
 async function graphGet(path, params, token, label) {
@@ -191,8 +191,23 @@ async function fetchInstagram(token, igId, max = 50) {
 }
 
 async function fetchFacebook(token, pageId, max = 50) {
-  const fields = "id,description,created_time,permalink_url,picture,length,likes.summary(true).limit(0),comments.summary(true).limit(0)";
+  const fields = "id,description,created_time,permalink_url,picture,length,post_id,likes.summary(true).limit(0),comments.summary(true).limit(0)";
   const data = await graphGet(`/${pageId}/video_reels`, { fields, limit: String(max) }, token, "Facebook");
+  // A reel's created_time is when it was uploaded/scheduled. The time it went
+  // live (what lines up with YouTube and Instagram) is on its Page post.
+  const postTime = {}; // video id -> time its Page post went live
+  try {
+    const posts = await graphGet(
+      `/${pageId}/posts`,
+      { fields: "created_time,attachments{target{id}}", limit: "100" },
+      token,
+      "Facebook posts"
+    );
+    for (const p of posts.data || []) {
+      const vid = p.attachments?.data?.[0]?.target?.id;
+      if (vid) postTime[vid] = p.created_time;
+    }
+  } catch {}
   return Promise.all(
     (data.data || []).map(async (v) => {
       let views = null;
@@ -205,7 +220,8 @@ async function fetchFacebook(token, pageId, max = 50) {
         id: v.id,
         title: (v.description || "").split("\n")[0].slice(0, 120) || "Facebook reel",
         thumb: v.picture || null,
-        publishedAt: v.created_time,
+        publishedAt: postTime[v.id] || v.created_time,
+        seconds: typeof v.length === "number" ? v.length : null,
         views,
         likes: num(v.likes?.summary?.total_count),
         comments: num(v.comments?.summary?.total_count),
@@ -220,6 +236,8 @@ async function fetchFacebook(token, pageId, max = 50) {
 // nearest post within the window on each platform is taken as the match.
 // Titles differ per platform, so matching is by time only. Closest pairs are
 // matched first across all posts, so one late post can't steal another's slot.
+const LENGTH_TOLERANCE_S = 1.5;
+
 function mergeReels(yt, ig, fb, windowHours = 3) {
   const MATCH_WINDOW_MS = windowHours * 60 * 60 * 1000;
   const reels = yt.map((v) => ({
@@ -232,17 +250,23 @@ function mergeReels(yt, ig, fb, windowHours = 3) {
     ig: null,
     fb: null,
   }));
-  const stat = (p) => ({ views: p.views, likes: p.likes, comments: p.comments, url: p.url });
+  const stat = (p) => ({ views: p.views, likes: p.likes, comments: p.comments, url: p.url, thumb: p.thumb || null });
   for (const [list, slot] of [[ig, "ig"], [fb, "fb"]]) {
     const pairs = [];
     list.forEach((post, pi) => {
       const t = Date.parse(post.publishedAt);
       reels.forEach((r, ri) => {
         const d = Math.abs(Date.parse(r.publishedAt) - t);
-        if (d <= MATCH_WINDOW_MS) pairs.push({ pi, ri, d });
+        const bothLen = post.seconds > 0 && r.seconds > 0;
+        if (bothLen) {
+          // Same video = same length (YouTube rounds to whole seconds). Length
+          // decides even when the post went up days late; time breaks ties.
+          const ld = Math.abs(post.seconds - r.seconds);
+          if (ld <= LENGTH_TOLERANCE_S) pairs.push({ pi, ri, d, ld });
+        } else if (d <= MATCH_WINDOW_MS) pairs.push({ pi, ri, d, ld: 0 });
       });
     });
-    pairs.sort((a, b) => a.d - b.d);
+    pairs.sort((a, b) => a.ld - b.ld || a.d - b.d);
     const usedPost = new Set();
     for (const { pi, ri, d } of pairs) {
       if (usedPost.has(pi) || reels[ri][slot]) continue;
@@ -256,6 +280,7 @@ function mergeReels(yt, ig, fb, windowHours = 3) {
         title: post.title,
         thumb: post.thumb,
         publishedAt: post.publishedAt,
+        seconds: post.seconds ?? null,
         yt: null,
         ig: slot === "ig" ? stat(post) : null,
         fb: slot === "fb" ? stat(post) : null,
@@ -373,7 +398,10 @@ export default async (req) => {
   }
 
   const windowHours = Number(env("MATCH_WINDOW_HOURS")) || 3;
-  const reels = mergeReels(ytRes.videos, igList, fbList, windowHours);
+  // Only count reels from START_DATE on (default 1 Dec 2026).
+  const start = Date.parse(env("START_DATE") || "2026-12-01T00:00:00+06:00");
+  const since = (list) => (Number.isNaN(start) ? list : list.filter((p) => Date.parse(p.publishedAt) >= start));
+  const reels = mergeReels(since(ytRes.videos), since(igList), since(fbList), windowHours);
   return new Response(
     JSON.stringify({
       demo: false,

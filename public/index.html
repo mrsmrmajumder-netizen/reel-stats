@@ -164,8 +164,10 @@ function render() {
   $("#banners").innerHTML = b.join("");
 
   const html = reels.map((r) => {
-    const cover = r.thumb
-      ? `<img src="${esc(r.thumb)}" alt="" loading="lazy">`
+    // Always prefer the Instagram cover; fall back to YouTube, then Facebook.
+    const covers = [r.ig?.thumb, r.thumb, r.fb?.thumb].filter(Boolean);
+    const cover = covers.length
+      ? `<img src="${esc(covers[0])}" data-alt="${esc(covers.slice(1).join(" "))}" alt="" loading="lazy" onerror="const a=(this.dataset.alt||'').split(' ').filter(Boolean);if(a.length){this.src=a.shift();this.dataset.alt=a.join(' ')}else{this.remove()}">`
       : `<div class="ph">${esc(r.title)}</div>`;
     const link = r.yt?.url && r.yt.url !== "#" ? r.yt.url : null;
     const allViews = total(r, "views");
