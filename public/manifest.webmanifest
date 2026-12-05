@@ -1,6 +1,6 @@
 {
-  "name": "PMRisHERE Reel Stats",
-  "short_name": "Reel Stats",
+  "name": "PMR Reel Stats",
+  "short_name": "PMR Reel Stats",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#071b4d",

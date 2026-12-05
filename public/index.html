@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>PMRisHERE Reel Stats</title>
+<title>PMR Reel Stats</title>
 <meta name="theme-color" content="#0e0f13">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/icon-192.png">
@@ -102,7 +102,7 @@
 <header>
   <div class="top">
     <img class="brand" src="/logo-96.png" alt="PMRisHERE">
-    <h1 id="ch">Reel Stats<small id="upd">Loading…</small></h1>
+    <h1 id="ch">PMR Reel Stats<small id="upd">Loading…</small></h1>
     <button id="refresh" aria-label="Refresh">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-2.6-6.4M21 4v5h-5"/></svg>
     </button>
@@ -230,7 +230,7 @@ function render() {
   const d = state.data;
   if (!d) return;
   const reels = visibleReels();
-  $("#ch").innerHTML = `${esc(d.channel?.title || "Reel Stats")}<small id="upd">${
+  $("#ch").innerHTML = `${esc(d.channel?.title || "PMR Reel Stats")}<small id="upd">${
     (d.channel?.subscribers != null ? fmtShort.format(d.channel.subscribers) + " subscribers · " : "") + (d.meta?.igFollowers != null ? fmtShort.format(d.meta.igFollowers) + " IG followers · " : "")
   }Updated ${new Date(d.updatedAt).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}</small>`;
   renderTotals(d, reels);
