@@ -130,7 +130,7 @@ function visibleReels() {
 function row(r, p, status) {
   const s = r[p.id];
   if (!s) {
-    const msg = status === "not_connected" ? "not connected" : "not found";
+    const msg = status === "not_connected" ? "not connected" : status === "error" ? "error" : "no match";
     return `<div class="row off"><span class="p" style="background:${p.color}">${p.name}</span><span class="na">${msg}</span></div>`;
   }
   const tag = s.url && s.url !== "#" ? "a" : "div";
@@ -147,11 +147,11 @@ function render() {
   if (!d) return;
   const reels = visibleReels();
   $("#ch").innerHTML = `${esc(d.channel?.title || "Reel Stats")}<small id="upd">${
-    d.channel?.subscribers != null ? fmtShort.format(d.channel.subscribers) + " subscribers · " : ""
+    (d.channel?.subscribers != null ? fmtShort.format(d.channel.subscribers) + " subscribers · " : "") + (d.meta?.igFollowers != null ? fmtShort.format(d.meta.igFollowers) + " IG followers · " : "")
   }Updated ${new Date(d.updatedAt).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}</small>`;
   for (const p of PLAT) {
     const st = d.platforms?.[p.id];
-    $("#t-" + p.id).textContent = st === "not_connected" ? "Not linked" : n(reels.reduce((a, r) => a + (r[p.id]?.views || 0), 0));
+    $("#t-" + p.id).textContent = st === "not_connected" ? "Not linked" : st === "error" ? "Error" : n(reels.reduce((a, r) => a + (r[p.id]?.views || 0), 0));
   }
 
   const b = [];
@@ -159,6 +159,8 @@ function render() {
     d.missing?.length ? "Add " + d.missing.join(" and ") + " in Netlify to see real data." : ""}</div>`);
   if (!d.demo && (d.platforms?.ig === "not_connected" || d.platforms?.fb === "not_connected"))
     b.push(`<div class="banner">Instagram and Facebook are not connected yet. They will appear once the Meta token is added.</div>`);
+  for (const [p, msg] of Object.entries(d.errors || {}))
+    if (!(p === "fb" && msg === d.errors.ig)) b.push(`<div class="banner err">${esc(msg)}</div>`);
   $("#banners").innerHTML = b.join("");
 
   const html = reels.map((r) => {

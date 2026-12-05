@@ -114,12 +114,114 @@ async function fetchYouTube(key, channelInput, pages) {
   };
 }
 
+// ---------- Meta (Instagram + Facebook Page) ----------
+// One Page access token covers both: the Page's own reels and the
+// Instagram professional account linked to that Page.
+
+function graphBase() {
+  return `https://graph.facebook.com/${env("GRAPH_VERSION") || "v23.0"}`;
+}
+
+async function graphGet(path, params, token, label) {
+  const url = new URL(path.startsWith("http") ? path : graphBase() + path);
+  for (const [k, v] of Object.entries(params || {})) url.searchParams.set(k, v);
+  if (!url.searchParams.has("access_token")) url.searchParams.set("access_token", token);
+  const res = await fetch(url);
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || data.error) {
+    const e = data.error || {};
+    if (e.code === 190) throw new UserError(`${label}: Meta token expired or invalid. Make a new META_PAGE_TOKEN.`);
+    if (e.code === 10 || e.code === 200)
+      throw new UserError(`${label}: permission missing (${e.message || "no detail"}).`);
+    if (e.code === 4 || e.code === 17 || e.code === 32)
+      throw new UserError(`${label}: Meta rate limit hit. Try again in a few minutes.`);
+    throw new UserError(`${label}: ${e.message || "HTTP " + res.status}`);
+  }
+  return data;
+}
+
+async function metaIds(token) {
+  // With a Page token, /me is the Page itself.
+  const page = await graphGet("/me", { fields: "id,name,instagram_business_account{id,username,followers_count}" }, token, "Facebook");
+  return {
+    pageId: env("FB_PAGE_ID") || page.id,
+    pageName: page.name,
+    ig: page.instagram_business_account || null,
+  };
+}
+
+const insightValue = (ins, names) => {
+  for (const name of names) {
+    const m = (ins?.data || []).find((x) => x.name === name);
+    const v = m?.values?.[0]?.value ?? m?.total_value?.value;
+    if (typeof v === "number") return v;
+  }
+  return null;
+};
+
+async function fetchInstagram(token, igId, max = 50) {
+  const fields = "id,caption,media_type,media_product_type,permalink,timestamp,like_count,comments_count,thumbnail_url";
+  const data = await graphGet(`/${igId}/media`, { fields, limit: String(max) }, token, "Instagram");
+  const reels = (data.data || []).filter((m) => m.media_product_type === "REELS" || m.media_type === "VIDEO");
+  // Views per reel come from insights; one call each, run in parallel.
+  return Promise.all(
+    reels.map(async (m) => {
+      let views = null;
+      try {
+        const ins = await graphGet(`/${m.id}/insights`, { metric: "views" }, token, "Instagram insights");
+        views = insightValue(ins, ["views"]);
+      } catch (e) {
+        try {
+          const ins = await graphGet(`/${m.id}/insights`, { metric: "plays" }, token, "Instagram insights");
+          views = insightValue(ins, ["plays"]);
+        } catch {}
+      }
+      return {
+        id: m.id,
+        title: (m.caption || "").split("\n")[0].slice(0, 120) || "Instagram reel",
+        thumb: m.thumbnail_url || null,
+        publishedAt: m.timestamp,
+        views,
+        likes: num(m.like_count),
+        comments: num(m.comments_count),
+        url: m.permalink,
+      };
+    })
+  );
+}
+
+async function fetchFacebook(token, pageId, max = 50) {
+  const fields = "id,description,created_time,permalink_url,picture,length,likes.summary(true).limit(0),comments.summary(true).limit(0)";
+  const data = await graphGet(`/${pageId}/video_reels`, { fields, limit: String(max) }, token, "Facebook");
+  return Promise.all(
+    (data.data || []).map(async (v) => {
+      let views = null;
+      try {
+        const ins = await graphGet(`/${v.id}/video_insights`, {}, token, "Facebook insights");
+        views = insightValue(ins, ["fb_reels_total_plays", "blue_reels_play_count", "post_video_views", "total_video_views"]);
+      } catch {}
+      const permalink = v.permalink_url || "";
+      return {
+        id: v.id,
+        title: (v.description || "").split("\n")[0].slice(0, 120) || "Facebook reel",
+        thumb: v.picture || null,
+        publishedAt: v.created_time,
+        views,
+        likes: num(v.likes?.summary?.total_count),
+        comments: num(v.comments?.summary?.total_count),
+        url: permalink.startsWith("http") ? permalink : "https://www.facebook.com" + permalink,
+      };
+    })
+  );
+}
+
 // Group posts from the three platforms into one "reel" by upload time.
 // The same reel goes up on all three at about the same time, so the
 // nearest post within the window on each platform is taken as the match.
-const MATCH_WINDOW_MS = 12 * 60 * 60 * 1000;
-
-function mergeReels(yt, ig, fb) {
+// Titles differ per platform, so matching is by time only. Closest pairs are
+// matched first across all posts, so one late post can't steal another's slot.
+function mergeReels(yt, ig, fb, windowHours = 3) {
+  const MATCH_WINDOW_MS = windowHours * 60 * 60 * 1000;
   const reels = yt.map((v) => ({
     key: "yt:" + v.id,
     title: v.title,
@@ -130,27 +232,35 @@ function mergeReels(yt, ig, fb) {
     ig: null,
     fb: null,
   }));
+  const stat = (p) => ({ views: p.views, likes: p.likes, comments: p.comments, url: p.url });
   for (const [list, slot] of [[ig, "ig"], [fb, "fb"]]) {
-    for (const post of list) {
+    const pairs = [];
+    list.forEach((post, pi) => {
       const t = Date.parse(post.publishedAt);
-      let best = null;
-      for (const r of reels) {
-        if (r[slot]) continue;
+      reels.forEach((r, ri) => {
         const d = Math.abs(Date.parse(r.publishedAt) - t);
-        if (d <= MATCH_WINDOW_MS && (!best || d < best.d)) best = { r, d };
-      }
-      if (best) best.r[slot] = { views: post.views, likes: post.likes, comments: post.comments, url: post.url };
-      else
-        reels.push({
-          key: slot + ":" + post.id,
-          title: post.title,
-          thumb: post.thumb,
-          publishedAt: post.publishedAt,
-          yt: null,
-          ig: slot === "ig" ? post : null,
-          fb: slot === "fb" ? post : null,
-        });
+        if (d <= MATCH_WINDOW_MS) pairs.push({ pi, ri, d });
+      });
+    });
+    pairs.sort((a, b) => a.d - b.d);
+    const usedPost = new Set();
+    for (const { pi, ri, d } of pairs) {
+      if (usedPost.has(pi) || reels[ri][slot]) continue;
+      reels[ri][slot] = stat(list[pi]);
+      usedPost.add(pi);
     }
+    list.forEach((post, pi) => {
+      if (usedPost.has(pi)) return;
+      reels.push({
+        key: slot + ":" + post.id,
+        title: post.title,
+        thumb: post.thumb,
+        publishedAt: post.publishedAt,
+        yt: null,
+        ig: slot === "ig" ? stat(post) : null,
+        fb: slot === "fb" ? stat(post) : null,
+      });
+    });
   }
   reels.sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt));
   return reels;
@@ -206,27 +316,80 @@ export default async (req) => {
   }
 
   const pages = Math.min(Math.max(parseInt(url.searchParams.get("pages") || "1", 10) || 1, 1), 4);
-  try {
-    const yt = await fetchYouTube(key, channel, pages);
-    const reels = mergeReels(yt.videos, [], []);
-    return new Response(
-      JSON.stringify({
-        demo: false,
-        updatedAt: new Date().toISOString(),
-        channel: yt.channel,
-        platforms: { yt: "ok", ig: "not_connected", fb: "not_connected" },
-        reels,
-        hasMore: yt.hasMore,
-        pages,
-      }),
-      { headers }
-    );
-  } catch (e) {
-    const message = e instanceof UserError ? e.message : "Something went wrong: " + e.message;
-    return new Response(JSON.stringify({ error: message }), { status: 502, headers: { ...headers, "netlify-cdn-cache-control": "no-store" } });
+  const metaLimit = Math.min(25 * pages, 100);
+  const metaToken = env("META_PAGE_TOKEN");
+  const errMsg = (e) => (e instanceof UserError ? e.message : "Something went wrong: " + e.message);
+
+  const platforms = { yt: "ok", ig: "not_connected", fb: "not_connected" };
+  const errors = {};
+  let ytRes = { videos: [], channel: null, hasMore: false };
+  let igList = [];
+  let fbList = [];
+  let meta = null;
+
+  const ytJob = fetchYouTube(key, channel, pages).then(
+    (r) => (ytRes = r),
+    (e) => { platforms.yt = "error"; errors.yt = errMsg(e); }
+  );
+
+  const metaJob = !metaToken
+    ? Promise.resolve()
+    : metaIds(metaToken).then(
+        async (ids) => {
+          meta = { page: ids.pageName, ig: ids.ig?.username || null, igFollowers: num(ids.ig?.followers_count) };
+          const jobs = [
+            fetchFacebook(metaToken, ids.pageId, metaLimit).then(
+              (r) => { fbList = r; platforms.fb = "ok"; },
+              (e) => { platforms.fb = "error"; errors.fb = errMsg(e); }
+            ),
+          ];
+          if (ids.ig) {
+            jobs.push(
+              fetchInstagram(metaToken, ids.ig.id, metaLimit).then(
+                (r) => { igList = r; platforms.ig = "ok"; },
+                (e) => { platforms.ig = "error"; errors.ig = errMsg(e); }
+              )
+            );
+          } else {
+            platforms.ig = "error";
+            errors.ig = "Instagram: no professional Instagram account is linked to this Facebook Page.";
+          }
+          await Promise.all(jobs);
+        },
+        (e) => {
+          platforms.ig = platforms.fb = "error";
+          errors.ig = errors.fb = errMsg(e);
+        }
+      );
+
+  await Promise.all([ytJob, metaJob]);
+
+  if (!Object.values(platforms).includes("ok")) {
+    const message = Object.values(errors)[0] || "No platform returned data.";
+    return new Response(JSON.stringify({ error: message, errors }), {
+      status: 502,
+      headers: { ...headers, "netlify-cdn-cache-control": "no-store" },
+    });
   }
+
+  const windowHours = Number(env("MATCH_WINDOW_HOURS")) || 3;
+  const reels = mergeReels(ytRes.videos, igList, fbList, windowHours);
+  return new Response(
+    JSON.stringify({
+      demo: false,
+      updatedAt: new Date().toISOString(),
+      channel: ytRes.channel || { title: meta?.page || "Reel Stats" },
+      meta,
+      platforms,
+      errors,
+      reels,
+      hasMore: ytRes.hasMore,
+      pages,
+    }),
+    { headers }
+  );
 };
 
 export const config = { path: "/api/stats" };
 
-export const _test = { parseChannel, durationSec, mergeReels };
+export const _test = { parseChannel, durationSec, mergeReels, insightValue };
