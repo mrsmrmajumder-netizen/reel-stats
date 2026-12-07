@@ -237,6 +237,7 @@ async function fetchFacebook(token, pageId, max = 50) {
 // Titles differ per platform, so matching is by time only. Closest pairs are
 // matched first across all posts, so one late post can't steal another's slot.
 const LENGTH_TOLERANCE_S = 1.5;
+const SAME_TIME_MS = 30 * 60 * 1000;
 
 function mergeReels(yt, ig, fb, windowHours = 3) {
   const MATCH_WINDOW_MS = windowHours * 60 * 60 * 1000;
@@ -259,14 +260,18 @@ function mergeReels(yt, ig, fb, windowHours = 3) {
         const d = Math.abs(Date.parse(r.publishedAt) - t);
         const bothLen = post.seconds > 0 && r.seconds > 0;
         if (bothLen) {
-          // Same video = same length (YouTube rounds to whole seconds). Length
-          // decides even when the post went up days late; time breaks ties.
+          // Same video = same length (YouTube rounds to whole seconds).
+          // Tier 0: went live at the same time AND same length: certain.
+          // Tier 1: posted late: length decides among reels still unmatched,
+          //         and a late post can't go live well before the reel did.
           const ld = Math.abs(post.seconds - r.seconds);
-          if (ld <= LENGTH_TOLERANCE_S) pairs.push({ pi, ri, d, ld });
-        } else if (d <= MATCH_WINDOW_MS) pairs.push({ pi, ri, d, ld: 0 });
+          if (ld > LENGTH_TOLERANCE_S) return;
+          if (d <= SAME_TIME_MS) pairs.push({ pi, ri, d, ld, tier: 0 });
+          else if (t >= Date.parse(r.publishedAt) - SAME_TIME_MS) pairs.push({ pi, ri, d, ld, tier: 1 });
+        } else if (d <= MATCH_WINDOW_MS) pairs.push({ pi, ri, d, ld: 0, tier: 0 });
       });
     });
-    pairs.sort((a, b) => a.ld - b.ld || a.d - b.d);
+    pairs.sort((a, b) => a.tier - b.tier || (a.tier === 0 ? a.d - b.d : a.ld - b.ld || a.d - b.d));
     const usedPost = new Set();
     for (const { pi, ri, d } of pairs) {
       if (usedPost.has(pi) || reels[ri][slot]) continue;
