@@ -20,7 +20,7 @@ const port = Number(process.env.PORT) || 8888;
 
 http.createServer(async (req, res) => {
   const url = new URL(req.url, `http://localhost:${port}`);
-  if (url.pathname === "/api/stats") {
+  if (url.pathname === "/api/stats" || url.pathname.startsWith("/claude")) {
     const r = await stats(new Request(url));
     res.writeHead(r.status, Object.fromEntries(r.headers));
     return res.end(await r.text());

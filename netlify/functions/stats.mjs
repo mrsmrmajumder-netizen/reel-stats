@@ -2,6 +2,8 @@
 // its Instagram / Facebook copies (those two are "not connected" for now).
 // Serves at /api/stats.
 
+import { buildReport } from "../report.mjs";
+
 const YT = "https://www.googleapis.com/youtube/v3";
 
 function env(name) {
@@ -98,6 +100,8 @@ async function fetchYouTube(key, channelInput, pages) {
         views: num(it.statistics.viewCount),
         likes: num(it.statistics.likeCount), // null when likes are hidden
         comments: num(it.statistics.commentCount),
+        description: (it.snippet.description || "").slice(0, 800),
+        tags: it.snippet.tags || [],
         url: `https://youtube.com/shorts/${it.id}`,
       });
     }
@@ -142,10 +146,11 @@ async function graphGet(path, params, token, label) {
 
 async function metaIds(token) {
   // With a Page token, /me is the Page itself.
-  const page = await graphGet("/me", { fields: "id,name,instagram_business_account{id,username,followers_count}" }, token, "Facebook");
+  const page = await graphGet("/me", { fields: "id,name,followers_count,instagram_business_account{id,username,followers_count}" }, token, "Facebook");
   return {
     pageId: env("FB_PAGE_ID") || page.id,
     pageName: page.name,
+    pageFollowers: num(page.followers_count),
     ig: page.instagram_business_account || null,
   };
 }
@@ -159,6 +164,8 @@ const insightValue = (ins, names) => {
   return null;
 };
 
+const IG_METRICS = "views,reach,shares,saved,ig_reels_avg_watch_time,ig_reels_video_view_total_time";
+
 async function fetchInstagram(token, igId, max = 50) {
   const fields = "id,caption,media_type,media_product_type,permalink,timestamp,like_count,comments_count,thumbnail_url";
   const data = await graphGet(`/${igId}/media`, { fields, limit: String(max) }, token, "Instagram");
@@ -167,18 +174,23 @@ async function fetchInstagram(token, igId, max = 50) {
   return Promise.all(
     reels.map(async (m) => {
       let views = null;
+      let ins = null;
       try {
-        const ins = await graphGet(`/${m.id}/insights`, { metric: "views" }, token, "Instagram insights");
-        views = insightValue(ins, ["views"]);
-      } catch (e) {
-        try {
-          const ins = await graphGet(`/${m.id}/insights`, { metric: "plays" }, token, "Instagram insights");
-          views = insightValue(ins, ["plays"]);
-        } catch {}
+        ins = await graphGet(`/${m.id}/insights`, { metric: IG_METRICS }, token, "Instagram insights");
+      } catch {
+        try { ins = await graphGet(`/${m.id}/insights`, { metric: "views" }, token, "Instagram insights"); } catch {}
       }
+      views = insightValue(ins, ["views", "plays"]);
+      const ms = (x) => (x == null ? null : Math.round(x / 100) / 10); // ms -> seconds, 1 decimal
       return {
         id: m.id,
         title: (m.caption || "").split("\n")[0].slice(0, 120) || "Instagram reel",
+        caption: m.caption || "",
+        reach: insightValue(ins, ["reach"]),
+        shares: insightValue(ins, ["shares"]),
+        saves: insightValue(ins, ["saved"]),
+        avgWatchS: ms(insightValue(ins, ["ig_reels_avg_watch_time"])),
+        totalWatchS: ms(insightValue(ins, ["ig_reels_video_view_total_time"])),
         thumb: m.thumbnail_url || null,
         publishedAt: m.timestamp,
         views,
@@ -211,10 +223,13 @@ async function fetchFacebook(token, pageId, max = 50) {
   return Promise.all(
     (data.data || []).map(async (v) => {
       let views = null;
+      let ins = null;
       try {
-        const ins = await graphGet(`/${v.id}/video_insights`, {}, token, "Facebook insights");
+        ins = await graphGet(`/${v.id}/video_insights`, {}, token, "Facebook insights");
         views = insightValue(ins, ["fb_reels_total_plays", "blue_reels_play_count", "post_video_views", "total_video_views"]);
       } catch {}
+      const ms = (x) => (x == null ? null : Math.round(x / 100) / 10);
+      const ret = (ins?.data || []).find((x) => x.name === "post_video_retention_graph")?.values?.[0]?.value;
       const permalink = v.permalink_url || "";
       return {
         id: v.id,
@@ -223,6 +238,12 @@ async function fetchFacebook(token, pageId, max = 50) {
         publishedAt: postTime[v.id] || v.created_time,
         seconds: typeof v.length === "number" ? v.length : null,
         views,
+        caption: v.description || "",
+        replays: insightValue(ins, ["fb_reels_replay_count"]),
+        avgWatchS: ms(insightValue(ins, ["post_video_avg_time_watched"])),
+        totalWatchS: ms(insightValue(ins, ["post_video_view_time"])),
+        followsGained: insightValue(ins, ["post_video_followers"]),
+        retention: ret && typeof ret === "object" ? ret : null,
         likes: num(v.likes?.summary?.total_count),
         comments: num(v.comments?.summary?.total_count),
         url: permalink.startsWith("http") ? permalink : "https://www.facebook.com" + permalink,
@@ -247,11 +268,11 @@ function mergeReels(yt, ig, fb, windowHours = 3) {
     thumb: v.thumb,
     publishedAt: v.publishedAt,
     seconds: v.seconds,
-    yt: { views: v.views, likes: v.likes, comments: v.comments, url: v.url },
+    yt: { views: v.views, likes: v.likes, comments: v.comments, url: v.url, title: v.title, description: v.description, tags: v.tags },
     ig: null,
     fb: null,
   }));
-  const stat = (p) => ({ views: p.views, likes: p.likes, comments: p.comments, url: p.url, thumb: p.thumb || null });
+  const stat = (p) => { const { id, publishedAt, title, ...rest } = p; return { ...rest, title, publishedAt, thumb: p.thumb || null }; };
   for (const [list, slot] of [[ig, "ig"], [fb, "fb"]]) {
     const pairs = [];
     list.forEach((post, pi) => {
@@ -329,7 +350,7 @@ function demoData() {
   };
 }
 
-export default async (req) => {
+async function apiStats(req) {
   const headers = {
     "content-type": "application/json; charset=utf-8",
     "cache-control": "no-store",
@@ -366,7 +387,7 @@ export default async (req) => {
     ? Promise.resolve()
     : metaIds(metaToken).then(
         async (ids) => {
-          meta = { page: ids.pageName, ig: ids.ig?.username || null, igFollowers: num(ids.ig?.followers_count) };
+          meta = { page: ids.pageName, pageFollowers: ids.pageFollowers, ig: ids.ig?.username || null, igFollowers: num(ids.ig?.followers_count) };
           const jobs = [
             fetchFacebook(metaToken, ids.pageId, metaLimit).then(
               (r) => { fbList = r; platforms.fb = "ok"; },
@@ -421,8 +442,27 @@ export default async (req) => {
     }),
     { headers }
   );
+}
+
+// /claude: the same data as a plain-text report an AI can read from a link.
+export default async (req) => {
+  const url = new URL(req.url);
+  if (!url.pathname.startsWith("/claude")) return apiStats(req);
+  const statsUrl = new URL("/api/stats?pages=4", url);
+  const res = await apiStats(new Request(statsUrl));
+  const data = await res.json();
+  const body = data.error ? `# Reel report unavailable\n\n${data.error}\n` : buildReport(data);
+  return new Response(body, {
+    status: data.error ? 502 : 200,
+    headers: {
+      "content-type": "text/markdown; charset=utf-8",
+      "cache-control": "no-store",
+      "netlify-cdn-cache-control": "public, s-maxage=120",
+      "x-robots-tag": "noindex",
+    },
+  });
 };
 
-export const config = { path: "/api/stats" };
+export const config = { path: ["/api/stats", "/claude", "/claude.md"] };
 
 export const _test = { parseChannel, durationSec, mergeReels, insightValue };

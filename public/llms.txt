@@ -1,0 +1,6 @@
+# PMR Reel Stats
+
+> Live stats for PMRisHERE reels (YouTube Shorts, Instagram Reels, Facebook Reels).
+
+- [Full live report for AI analysis](https://pmr-reel-stats.netlify.app/claude): every reel, every metric, as Markdown
+- [Raw JSON](https://pmr-reel-stats.netlify.app/api/stats?pages=4)
