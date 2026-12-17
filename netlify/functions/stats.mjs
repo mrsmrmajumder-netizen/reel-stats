@@ -260,6 +260,19 @@ async function fetchFacebook(token, pageId, max = 50) {
 const LENGTH_TOLERANCE_S = 1.5;
 const SAME_TIME_MS = 30 * 60 * 1000;
 
+// Share of words two titles have in common (0..1), ignoring case, emoji, hashtags.
+function titleSim(a, b) {
+  const words = (s) => new Set(String(s || "").toLowerCase().replace(/#\S+/g, " ").match(/[\p{L}\p{N}']+/gu) || []);
+  const A = words(a), B = words(b);
+  if (A.size < 2 || B.size < 2) return 0;
+  // Episode numbers must agree: "Road to Doomsday 21" is not "... 22".
+  const nums = (S) => [...S].filter((w) => /^\d+$/.test(w)).map(Number).sort().join();
+  if (nums(A) !== nums(B)) return 0;
+  let same = 0;
+  for (const w of A) if (B.has(w)) same++;
+  return same / Math.min(A.size, B.size);
+}
+
 function mergeReels(yt, ig, fb, windowHours = 3) {
   const MATCH_WINDOW_MS = windowHours * 60 * 60 * 1000;
   const reels = yt.map((v) => ({
@@ -290,6 +303,11 @@ function mergeReels(yt, ig, fb, windowHours = 3) {
           if (d <= SAME_TIME_MS) pairs.push({ pi, ri, d, ld, tier: 0 });
           else if (t >= Date.parse(r.publishedAt) - SAME_TIME_MS) pairs.push({ pi, ri, d, ld, tier: 1 });
         } else if (d <= MATCH_WINDOW_MS) pairs.push({ pi, ri, d, ld: 0, tier: 0 });
+        else if (d <= 7 * 86400000) {
+          // Posted hours apart (no length to compare): same caption = same reel.
+          const sim = titleSim(post.title, r.title);
+          if (sim >= 0.6) pairs.push({ pi, ri, d, ld: 1 - sim, tier: 1 });
+        }
       });
     });
     pairs.sort((a, b) => a.tier - b.tier || (a.tier === 0 ? a.d - b.d : a.ld - b.ld || a.d - b.d));
@@ -465,4 +483,4 @@ export default async (req) => {
 
 export const config = { path: ["/api/stats", "/claude", "/claude.md"] };
 
-export const _test = { parseChannel, durationSec, mergeReels, insightValue };
+export const _test = { titleSim, parseChannel, durationSec, mergeReels, insightValue };
