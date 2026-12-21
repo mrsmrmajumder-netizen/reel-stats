@@ -80,15 +80,17 @@
   .title { font-size: 12.5px; padding: 7px 9px 4px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
     overflow: hidden; min-height: 2.7em; color: #d9dbe1; }
   .rows { padding: 2px 6px 7px; }
-  .row { display: grid; grid-template-columns: 22px 1fr 1fr; align-items: center; gap: 4px; padding: 5px 4px; border-radius: 8px;
+  .row { display: grid; grid-template-columns: 22px minmax(0, 1.3fr) minmax(0, 1.05fr) minmax(0, .85fr); align-items: center; gap: 4px; padding: 5px 2px; border-radius: 8px;
     border-top: 1px solid var(--line); font-size: 13px; font-variant-numeric: tabular-nums; text-decoration: none; color: inherit; transition: background .15s; }
   .row:first-child { border-top-color: transparent; }
   a.row:active { background: #22252d; }
-  .row .v, .row .l { display: flex; align-items: center; gap: 4px; white-space: nowrap; }
+  .row .v, .row .l, .row .c { display: flex; align-items: center; gap: 3px; white-space: nowrap; }
+  .row .v { flex-wrap: wrap; }
+  .row .v .up { flex-basis: 100%; box-sizing: border-box; padding-left: 16px; line-height: 1; }
   .row .ic { width: 13px; height: 13px; flex: none; opacity: .7; }
   .row.off { color: var(--muted); font-size: 11.5px; }
   .row.off .logo { opacity: .35; filter: grayscale(1); }
-  .row.off .na { grid-column: 2 / 4; }
+  .row.off .na { grid-column: 2 / -1; }
   .up { color: var(--up); font-size: 10.5px; font-weight: 700; animation: pop .6s ease-out both; }
   @keyframes pop { 0% { transform: scale(.4); opacity: 0; } 60% { transform: scale(1.25); opacity: 1; } 100% { transform: scale(1); } }
 
@@ -140,6 +142,7 @@ const LOGO = {
   fb: '<svg class="logo" viewBox="0 0 24 24" aria-label="Facebook"><circle cx="12" cy="12" r="11" fill="#1877F2"/><path d="M13.4 23v-8.2h2.7l.4-3.2h-3.1V9.6c0-.9.3-1.6 1.6-1.6h1.7V5.2c-.3 0-1.3-.1-2.4-.1-2.4 0-4 1.4-4 4.1v2.4H7.6v3.2h2.7V23z" fill="#fff"/></svg>',
 };
 const ICON_EYE = '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+const ICON_COMMENT = '<svg class="ic" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3C6.5 3 2 6.8 2 11.5c0 2.5 1.3 4.8 3.4 6.3L4.6 21.5l4.3-2c1 .3 2 .4 3.1.4 5.5 0 10-3.8 10-8.4S17.5 3 12 3z"/></svg>';
 const ICON_HEART = '<svg class="ic" viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.1 0 3.5 1.2 5.3 3.1 1.8-1.9 3.2-3.1 5.3-3.1 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21z"/></svg>';
 const PLAT = [
   { id: "yt", name: "YouTube", color: "var(--yt)" },
@@ -208,6 +211,7 @@ function row(r, p, status) {
     ${LOGO[p.id]}
     <span class="v" title="${s.views == null ? "" : fmtFull.format(s.views) + " views"}">${ICON_EYE}${n(s.views)}${gain ? ` <span class="up">+${n(gain)}</span>` : ""}</span>
     <span class="l" title="${s.likes == null ? "likes hidden" : fmtFull.format(s.likes) + " likes"}">${ICON_HEART}${n(s.likes)}</span>
+    <span class="c" title="${s.comments == null ? "comments not available" : fmtFull.format(s.comments) + " comments"}">${ICON_COMMENT}${n(s.comments)}</span>
   </${tag}>`;
 }
 

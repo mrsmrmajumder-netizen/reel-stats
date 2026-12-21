@@ -203,7 +203,7 @@ async function fetchInstagram(token, igId, max = 50) {
 }
 
 async function fetchFacebook(token, pageId, max = 50) {
-  const fields = "id,description,created_time,permalink_url,picture,length,post_id,likes.summary(true).limit(0),comments.summary(true).limit(0)";
+  const fields = "id,description,created_time,permalink_url,picture,length,views,post_id,likes.summary(true).limit(0),comments.summary(true).limit(0)";
   const data = await graphGet(`/${pageId}/video_reels`, { fields, limit: String(max) }, token, "Facebook");
   // A reel's created_time is when it was uploaded/scheduled. The time it went
   // live (what lines up with YouTube and Instagram) is on its Page post.
@@ -222,11 +222,13 @@ async function fetchFacebook(token, pageId, max = 50) {
   } catch {}
   return Promise.all(
     (data.data || []).map(async (v) => {
-      let views = null;
+      // The video's own view count works for every length; the reel "plays"
+      // insights are missing on longer videos (over ~90s).
+      let views = num(v.views);
       let ins = null;
       try {
         ins = await graphGet(`/${v.id}/video_insights`, {}, token, "Facebook insights");
-        views = insightValue(ins, ["fb_reels_total_plays", "blue_reels_play_count", "post_video_views", "total_video_views"]);
+        views ??= insightValue(ins, ["fb_reels_total_plays", "blue_reels_play_count", "post_video_views", "total_video_views"]);
       } catch {}
       const ms = (x) => (x == null ? null : Math.round(x / 100) / 10);
       const ret = (ins?.data || []).find((x) => x.name === "post_video_retention_graph")?.values?.[0]?.value;
@@ -385,7 +387,7 @@ async function apiStats(req) {
   }
 
   const pages = Math.min(Math.max(parseInt(url.searchParams.get("pages") || "1", 10) || 1, 1), 4);
-  const metaLimit = Math.min(25 * pages, 100);
+  const metaLimit = Math.min(50 * pages, 100);
   const metaToken = env("META_PAGE_TOKEN");
   const errMsg = (e) => (e instanceof UserError ? e.message : "Something went wrong: " + e.message);
 
