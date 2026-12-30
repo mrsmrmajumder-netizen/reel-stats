@@ -141,5 +141,6 @@ export function buildReport(d) {
   p();
   p(`---`);
   p(`Machine-readable JSON of the same data: /api/stats?pages=4`);
+  p(`Instagram contest entries and comments are not here because this page is public. For the prize wheel, ask the creator for the private contest link (app > Contest > "Copy link for Claude").`);
   return L.join("\n") + "\n";
 }

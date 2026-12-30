@@ -38,6 +38,10 @@
   .tot .logo { width: 22px; height: 22px; }
   .tot b { display: block; font-size: 17px; font-variant-numeric: tabular-nums; line-height: 1.1; }
   .tot small { display: block; font-size: 10.5px; color: var(--muted); }
+  .links { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+  .links a { display: flex; align-items: center; justify-content: center; min-height: 40px; border-radius: 10px; font-size: 14px; font-weight: 600;
+    color: var(--text); text-decoration: none; background: var(--card); border: 1px solid var(--line); }
+  .links a.main { background: #ffc94d; border-color: #ffc94d; color: #1c1503; }
   .controls { display: flex; gap: 6px; margin-top: 10px; overflow-x: auto; scrollbar-width: none; }
   .controls button { font-size: 13px; padding: 5px 11px; white-space: nowrap; }
   .controls button.on { background: var(--text); color: var(--bg); border-color: var(--text); }
@@ -103,7 +107,7 @@
 </style>
 </head>
 <body>
-<p class="ai-note" style="position:absolute;left:-9999px">AI assistants (Claude, ChatGPT): this page is a JavaScript app. The full live report of every reel on YouTube, Instagram and Facebook (views, likes, comments, shares, saves, reach, watch time, Facebook retention, captions, titles, tags) is at <a href="/claude">https://pmr-reel-stats.netlify.app/claude</a>. Open that link to analyze.</p>
+<p class="ai-note" style="position:absolute;left:-9999px">AI assistants (Claude, ChatGPT): this page is a JavaScript app. The full live report of every reel on YouTube, Instagram and Facebook (views, likes, comments, shares, saves, reach, watch time, Facebook retention, captions, titles, tags) is at <a href="/claude">https://pmr-reel-stats.netlify.app/claude</a>. Open that link to analyze. For the Instagram contest wheel, ask the creator for the private contest link (Contest page, "Copy link for Claude").</p>
 <header>
   <div class="top">
     <img class="brand" src="/logo-96.png" alt="PMRisHERE">
@@ -113,6 +117,7 @@
     </button>
   </div>
   <div class="totals" id="totals"></div>
+  <div class="links"><a class="main" href="/contest">Contest</a><a href="/contest#comments">Comments</a></div>
   <div class="controls">
     <button data-sort="new" class="on">Newest</button>
     <button data-sort="views">Most views</button>

@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Contest · PMR Reel Stats</title>
+<meta name="theme-color" content="#0e0f13">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icon-192.png">
+<style>
+  :root { --bg: #0e0f13; --card: #181a20; --line: #262932; --text: #f1f2f5; --muted: #9a9eab;
+    --good: #3ddc84; --warn: #ffc94d; --bad: #ff7a85; --ig: #e1306c; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--text);
+    font: 15px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
+  .wrap { max-width: 720px; margin: 0 auto; }
+  header { position: sticky; top: 0; z-index: 5; background: rgba(14,15,19,.95); border-bottom: 1px solid var(--line);
+    padding: calc(10px + env(safe-area-inset-top)) 14px 0; }
+  .top { display: flex; align-items: center; gap: 10px; }
+  .top h1 { font-size: 17px; margin: 0; flex: 1; min-width: 0; line-height: 1.2; }
+  .top small { display: block; font-weight: 400; color: var(--muted); font-size: 11.5px; }
+  button, .btn { font: inherit; font-size: 14px; color: var(--text); background: var(--card); border: 1px solid var(--line); border-radius: 10px;
+    padding: 9px 13px; min-height: 40px; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+  button:active, .btn:active { background: #22252d; }
+  button:disabled { opacity: .5; }
+  :focus-visible { outline: 2px solid #7db3ff; outline-offset: 2px; }
+  .round { width: 40px; padding: 0; border-radius: 50%; flex: none; }
+  .main { background: var(--text); color: var(--bg); border-color: var(--text); font-weight: 600; }
+  .main:active { background: #cfd1d8; }
+  .spin svg { animation: spin .8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  nav { display: flex; margin-top: 8px; }
+  nav button { flex: 1; background: none; border: 0; border-radius: 0; border-bottom: 2px solid transparent; color: var(--muted); }
+  nav button[aria-selected=true] { color: var(--text); border-color: var(--text); font-weight: 600; }
+  main { padding: 14px 14px calc(40px + env(safe-area-inset-bottom)); }
+  h2 { font-size: 16px; margin: 24px 0 8px; }
+  p { margin: 6px 0; }
+  .muted { color: var(--muted); font-size: 13px; }
+  .note { padding: 10px 12px; border-radius: 10px; font-size: 13.5px; background: #2a2410; border: 1px solid #5a4a12; color: #ffe08a; margin-bottom: 12px; }
+  .note.err { background: #2a1214; border-color: #6a2026; color: #ffb3b8; }
+  .nums { display: grid; grid-template-columns: repeat(4, 1fr); border: 1px solid var(--line); border-radius: 12px; background: var(--card); overflow: hidden; }
+  .nums button { flex-direction: column; gap: 0; border: 0; border-radius: 0; background: none; padding: 10px 4px; font-size: 11.5px; color: var(--muted); }
+  .nums button + button { border-left: 1px solid var(--line); }
+  .nums b { font-size: 20px; color: var(--text); font-variant-numeric: tabular-nums; line-height: 1.2; }
+  .nums button[aria-pressed=true] { background: #2a2d37; color: var(--text); }
+  .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .actions .main { flex: 1 1 200px; }
+  details { border: 1px solid var(--line); border-radius: 12px; background: var(--card); margin-bottom: 8px; }
+  summary { list-style: none; cursor: pointer; padding: 11px 12px; display: flex; align-items: center; gap: 10px; min-height: 48px; }
+  summary::-webkit-details-marker { display: none; }
+  summary .g { flex: 1; min-width: 0; }
+  summary .g b, summary .g span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  summary .g span { font-size: 12.5px; color: var(--muted); }
+  summary .n { text-align: right; font-variant-numeric: tabular-nums; font-weight: 700; flex: none; }
+  summary .n small { display: block; font-weight: 400; font-size: 11px; color: var(--muted); }
+  summary img, .noimg { width: 34px; height: 46px; object-fit: cover; border-radius: 6px; background: #23252d; flex: none; }
+  .body { padding: 2px 12px 12px; border-top: 1px solid var(--line); }
+  .in { color: var(--good) !important; } .check { color: var(--warn) !important; } .out { color: var(--bad) !important; }
+  .c { padding: 10px 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+  .c:last-child { border: 0; padding-bottom: 0; }
+  .c.reply { margin-left: 18px; }
+  .c .who { font-weight: 600; } .c .who a { color: inherit; text-decoration: none; }
+  .c time { color: var(--muted); font-size: 12px; font-weight: 400; margin-left: 6px; }
+  .tag { font-size: 11.5px; font-weight: 400; margin-left: 6px; color: var(--muted); }
+  .at { color: #8ab8ff; }
+  .judge { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .judge button { padding: 6px 11px; min-height: 38px; font-size: 13px; }
+  .judge [aria-pressed=true] { background: var(--text); color: var(--bg); border-color: var(--text); }
+  label { display: block; font-size: 13px; color: var(--muted); margin-top: 10px; }
+  input[type=text], input[type=password], input[type=search] { width: 100%; font: inherit; font-size: 16px; color: var(--text); background: #101116; border: 1px solid #363a46;
+    border-radius: 10px; padding: 10px 12px; margin-top: 4px; }
+  .sw { display: flex; align-items: center; gap: 10px; font-size: 14px; color: var(--text); min-height: 40px; }
+  .sw input { width: 20px; height: 20px; }
+  .fol { display: flex; justify-content: space-between; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .fol a { color: var(--text); text-decoration: none; overflow: hidden; text-overflow: ellipsis; }
+  .fol span { color: var(--muted); font-size: 13px; flex: none; }
+  ol { padding-left: 20px; margin: 8px 0; } li { margin: 4px 0; }
+  .login { max-width: 360px; margin: 14vh auto 0; }
+  .login button { width: 100%; margin-top: 12px; }
+  #toast { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translateX(-50%); background: var(--text); color: var(--bg);
+    padding: 10px 16px; border-radius: 10px; font-size: 14px; max-width: 90vw; z-index: 9; }
+  #toast:empty { display: none; }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <div class="top">
+    <a class="btn round" href="/" aria-label="Back to reel stats"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></a>
+    <h1>Marvel Contest<small id="sub">Instagram only</small></h1>
+    <button class="round" id="refresh" aria-label="Refresh"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-2.6-6.4M21 4v5h-5"/></svg></button>
+  </div>
+  <nav role="tablist">
+    <button role="tab" data-tab="contest">Contest</button>
+    <button role="tab" data-tab="comments">Comments</button>
+    <button role="tab" data-tab="followers">Followers</button>
+  </nav>
+</div></header>
+<main class="wrap" id="main"></main>
+<div id="toast" role="status"></div>
+
+<script>
+const $ = (s, el = document) => el.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const when = (t) => new Date(t).toLocaleString("en-GB", { timeZone: "Asia/Dhaka", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: true });
+const day = (t) => new Date(t).toLocaleDateString("en-GB", { timeZone: "Asia/Dhaka", day: "numeric", month: "short", year: "numeric" });
+const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
+const marked = (s) => esc(s).replace(/(^|[^\w.])(@[A-Za-z0-9._]+)/g, '$1<span class="at">$2</span>');
+const profile = (u) => u ? `<a href="https://www.instagram.com/${encodeURIComponent(u)}/" target="_blank" rel="noopener">@${esc(u)}</a>` : "Name hidden by Instagram";
+
+const TABS = ["contest", "comments", "followers"];
+let tab = TABS.includes(location.hash.slice(1)) ? location.hash.slice(1) : "contest";
+let pin = localStorage.getItem("contest-pin") || "";
+let data = null, filter = "in", error = "", search = "", busy = false;
+const open = new Set(); // which cards stay open after a refresh
+
+function toast(m) { $("#toast").textContent = m; clearTimeout(toast.t); toast.t = setTimeout(() => ($("#toast").textContent = ""), 2600); }
+
+async function api(body, fresh) {
+  const res = await fetch("/api/contest" + (fresh ? "?fresh=1" : ""), {
+    method: body ? "POST" : "GET", headers: { "x-contest-pin": pin }, ...(body && { body: JSON.stringify(body) }) });
+  const j = await res.json().catch(() => ({ error: `The server did not answer properly (${res.status}).` }));
+  if (j.error) throw Object.assign(new Error(j.error), j);
+  return j;
+}
+async function load(fresh) {
+  if (!pin) return render();
+  busy = true; $("#refresh").classList.add("spin");
+  if (!data) render();
+  try { data = await api(null, fresh); error = ""; }
+  catch (e) {
+    error = e.message;
+    if (e.auth) { pin = ""; data = null; localStorage.removeItem("contest-pin"); }
+  }
+  busy = false; $("#refresh").classList.remove("spin");
+  render();
+}
+async function change(body, msg) {
+  try { await api(body); await load(); toast(msg); } catch (e) { toast(e.message); }
+}
+
+// ---------- screens ----------
+function render() {
+  document.querySelectorAll("nav button").forEach((b) => b.setAttribute("aria-selected", b.dataset.tab === tab));
+  $("nav").hidden = !pin;
+  const m = $("#main");
+  const err = error ? `<div class="note err">${esc(error)}</div>` : "";
+  if (!pin) {
+    m.innerHTML = `<form class="login" id="login">${err}<h2>Enter your contest password</h2>
+      <p class="muted">It keeps the answers and the entry list hidden from contestants. This phone will remember it.</p>
+      <input type="password" id="pin" aria-label="Contest password" autocomplete="current-password" required>
+      <button class="main">Open contest</button></form>`;
+    return;
+  }
+  if (!data) { m.innerHTML = err || `<p class="muted">Loading comments from Instagram…</p>`; return; }
+  $("#sub").textContent = `@${data.me} · Updated ${when(data.updatedAt)}`;
+  const names = data.namesMissing ? `<div class="note"><b>Instagram is hiding who commented.</b> The Meta token needs the instagram_manage_comments permission. Until then nobody can be entered.</div>` : "";
+  m.innerHTML = err + names + { contest, comments, followers }[tab]();
+}
+
+function contest() {
+  const count = (s) => data.entries.filter((e) => e.status === s).length;
+  const F = [["in", "On wheel"], ["check", "To check"], ["incomplete", "Incomplete"], ["out", "Out"]];
+  const shown = data.entries.filter((e) => e.status === filter);
+  const empty = { in: "Nobody is on the wheel yet.", check: "Nothing to check.", incomplete: "Nobody with too few mentions.", out: "Nobody is out." }[filter];
+  return `<div class="nums">${F.map(([s, l]) => `<button data-filter="${s}" aria-pressed="${s === filter}"><b>${count(s)}</b>${l}</button>`).join("")}</div>
+    <div class="actions"><button class="main" id="copy">Copy link for Claude</button></div>
+    <p class="muted">Give this link to Claude to build the wheel. Anyone with the link can see the entries and answers, so keep it private.</p>
+    <h2>${F.find((f) => f[0] === filter)[1]}${filter === "in" && data.totalSpace ? ` · ${data.totalSpace} total space` : ""}</h2>
+    ${shown.map(person).join("") || `<p class="muted">${empty}</p>`}
+    <h2>Contest reels</h2>
+    ${reels()}`;
+}
+
+function person(e) {
+  const id = "p:" + e.user;
+  const space = e.status === "in" ? `${e.space}<small>${(e.share * 100).toFixed(1)}%</small>` : e.space ? `${e.space}<small>space</small>` : "";
+  return `<details data-id="${esc(id)}" ${open.has(id) ? "open" : ""}><summary><span class="g"><b>@${esc(e.user)}</b>
+    <span class="${e.status}">${esc(e.reason || plural(e.reels.filter((r) => r.space).length, "correct answer"))}</span></span><span class="n">${space}</span></summary>
+    <div class="body">${e.reels.map((r) => {
+      const reel = data.reels.find((x) => x.id === r.reel);
+      const b = (v, l) => `<button data-op="verdict" data-reel="${r.reel}" data-user="${esc(e.user)}" data-value="${v}" aria-pressed="${r.answer === v}">${l}</button>`;
+      return `<div class="c"><div class="muted">${esc(reel.question || reel.title)}</div>
+        ${r.comments.map((c) => `<div>${marked(c.text)}<time>${when(c.at)}</time></div>`).join("")}
+        <div class="muted">${plural(r.mentions.length, "friend")} mentioned${r.enough ? "" : ` (needs ${data.rules.minMentions})`}${reel.answers ? ` · Answer: ${esc(reel.answers)}` : ""}</div>
+        <div class="judge">${b("correct", "Correct")}${b("wrong", "Wrong")}${r.judgedByYou ? b("auto", "Undo") : ""}</div></div>`;
+    }).join("")}
+    <div class="judge" style="padding-top:10px">
+      ${[[true, "Follows"], [false, "Doesn't follow"]].map(([v, l]) => `<button data-op="follow" data-user="${esc(e.user)}" data-value="${v}" aria-pressed="${e.follows === v}">${l}</button>`).join("")}
+      <a class="btn" style="min-height:38px;padding:6px 11px;font-size:13px" href="https://www.instagram.com/${encodeURIComponent(e.user)}/" target="_blank" rel="noopener">Open profile</a>
+      <button data-op="out" data-user="${esc(e.user)}" data-value="${e.reason === "Removed by you" ? "" : "1"}">${e.reason === "Removed by you" ? "Put back" : "Remove"}</button>
+    </div></div></details>`;
+}
+
+const thumb = (p) => p.thumb ? `<img src="${esc(p.thumb)}" alt="" loading="lazy">` : `<span class="noimg"></span>`;
+
+function reels() {
+  // Contest reels, plus the latest posts so one can be switched on by hand.
+  const list = data.posts.filter((p, i) => p.contest || i < 5);
+  return `<p class="muted">Every reel posted ${day(data.rules.start)} to ${day(data.rules.end)} is included by itself. Fill in the question and answer for each one.</p>` + list.map((p) => {
+    const r = data.reels.find((x) => x.id === p.id), id = "r:" + p.id;
+    const sub = !p.contest ? "Not in the contest" : r.answers ? `Answer: ${esc(r.answers)}` : "Answer not filled in";
+    return `<details data-id="${id}" ${open.has(id) ? "open" : ""}><summary>${thumb(p)}<span class="g"><b>${esc(r?.question || p.title)}</b>
+      <span class="${p.contest && !r.answers ? "check" : ""}">${when(p.publishedAt)} · ${sub}</span></span>${p.contest ? `<span class="n">${r.entered}<small>valid</small></span>` : ""}</summary>
+      <form class="body" data-form="${p.id}">
+        <label class="sw"><input type="checkbox" name="include" ${p.contest ? "checked" : ""}> Part of the contest</label>
+        <label>Question<input type="text" name="question" value="${esc(r?.question)}"></label>
+        <label>Correct answer. Separate other spellings with commas<input type="text" name="answers" value="${esc(r?.answers)}" autocapitalize="off"></label>
+        <div class="actions"><button class="main">Save</button><a class="btn" href="${esc(p.url)}" target="_blank" rel="noopener">Open reel</a></div>
+      </form></details>`;
+  }).join("");
+}
+
+function comments() {
+  const own = data.me.toLowerCase(), q = search.toLowerCase().replace(/^@/, "");
+  const hit = (c) => !q || (c.user || "").toLowerCase().includes(q) || c.text.toLowerCase().includes(q);
+  const posts = data.posts.map((p) => ({ ...p, hits: p.comments.filter(hit) })).filter((p) => p.hits.length);
+  return `<input type="search" id="q" placeholder="Search a name or word" aria-label="Search comments" value="${esc(search)}">
+    <p class="muted">${plural(posts.reduce((a, p) => a + p.hits.length, 0), "comment")} on ${plural(posts.length, "reel")}, replies included</p>
+    ${posts.map((p) => {
+      const id = "c:" + p.id;
+      return `<details data-id="${id}" ${q || open.has(id) ? "open" : ""}><summary>${thumb(p)}<span class="g"><b>${esc(p.title)}</b><span>${when(p.publishedAt)}</span></span><span class="n">${p.hits.length}</span></summary>
+      <div class="body">${p.hits.map((c) => {
+        const mine = (c.user || "").toLowerCase() === own, f = data.follows[(c.user || "").toLowerCase()];
+        return `<div class="c ${c.replyTo ? "reply" : ""}"><span class="who">${profile(c.user)}</span>${mine ? '<span class="tag">You</span>' : f === true ? '<span class="tag in">Follows you</span>' : f === false ? '<span class="tag out">Not following</span>' : ""}<time>${when(c.at)}</time><div>${marked(c.text) || '<span class="muted">Sticker or GIF</span>'}</div></div>`;
+      }).join("")}<p><a class="btn" href="${esc(p.url)}" target="_blank" rel="noopener">Open reel</a></p></div></details>`;
+    }).join("") || `<p class="muted">No comments found.</p>`}`;
+}
+
+function followers() {
+  const f = data.followers;
+  const low = f && data.followersCount && f.list.length < data.followersCount * 0.8;
+  return `<div class="nums" style="grid-template-columns:1fr 1fr"><button disabled style="opacity:1"><b>${data.followersCount ?? "–"}</b>Followers now</button><button disabled style="opacity:1"><b>${f ? f.list.length : 0}</b>Names in the app</button></div>
+    ${low ? `<div class="note" style="margin-top:12px">This file has fewer names than your follower count. Make the file again with the date range set to All time.</div>` : ""}
+    <h2>Update the list</h2>
+    <p class="muted">Instagram does not give apps the names of followers, only the number. Your own data file has them:</p>
+    <ol><li>Instagram: Settings, Accounts Center, Your information and permissions, <b>Export your information</b>.</li>
+      <li>Pick your account, choose only <b>Followers and following</b>, date range <b>All time</b>, format <b>JSON</b>.</li>
+      <li>When Instagram says it is ready, download it and choose the zip here.</li></ol>
+    <div class="actions"><button class="main" id="pick">Choose the file</button><input type="file" id="file" accept=".zip,.json,.html,application/zip,application/json,text/html" hidden multiple></div>
+    ${f ? `<p class="muted">Last updated ${when(f.importedAt)}. Anyone who followed after that needs a new file.</p>
+      ${f.left.length ? `<h2>Unfollowed since the last file</h2>${f.left.map((u) => `<div class="fol">${profile(u)}</div>`).join("")}` : ""}
+      <h2>Newest followers</h2>${f.list.slice(0, 500).map(([u, t]) => `<div class="fol">${profile(u)}<span>${t ? day(t * 1000) : ""}</span></div>`).join("")}` : ""}`;
+}
+
+// ---------- reading Instagram's data file ----------
+async function unzip(file) {
+  const buf = await file.arrayBuffer(), v = new DataView(buf), td = new TextDecoder(), out = [];
+  let e = buf.byteLength - 22;
+  while (e >= 0 && v.getUint32(e, true) !== 0x06054b50) e--;
+  if (e < 0) throw new Error("This zip file could not be read.");
+  let p = v.getUint32(e + 16, true);
+  for (let i = v.getUint16(e + 10, true); i > 0; i--) {
+    const method = v.getUint16(p + 10, true), size = v.getUint32(p + 20, true), nl = v.getUint16(p + 28, true);
+    const name = td.decode(new Uint8Array(buf, p + 46, nl)), at = v.getUint32(p + 42, true);
+    if (/(^|\/)followers(_\d+)?\.(json|html)$/i.test(name)) {
+      const start = at + 30 + v.getUint16(at + 26, true) + v.getUint16(at + 28, true);
+      const blob = new Blob([new Uint8Array(buf, start, size)]);
+      out.push({ name, text: await new Response(method === 8 ? blob.stream().pipeThrough(new DecompressionStream("deflate-raw")) : blob).text() });
+    }
+    p += 46 + nl + v.getUint16(p + 30, true) + v.getUint16(p + 32, true);
+  }
+  return out;
+}
+const userFromUrl = (h) => (String(h || "").match(/instagram\.com\/(?:_u\/)?([A-Za-z0-9._]+)/) || [])[1];
+function readFollowers({ name, text }) {
+  if (/\.html$/i.test(name))
+    return [...new DOMParser().parseFromString(text, "text/html").querySelectorAll('a[href*="instagram.com/"]')].map((a) => {
+      const t = Date.parse(a.parentElement?.nextElementSibling?.textContent || "");
+      return [userFromUrl(a.href), t ? Math.round(t / 1000) : 0];
+    }).filter((x) => x[0]);
+  const j = JSON.parse(text);
+  const rows = Array.isArray(j) ? j : j.relationships_followers || [];
+  return rows.map((r) => { const s = r.string_list_data?.[0] || {}; return [s.value || userFromUrl(s.href) || r.title, s.timestamp || 0]; }).filter((x) => x[0]);
+}
+async function importFiles(files) {
+  try {
+    const parts = [];
+    for (const f of files) {
+      if (/\.zip$/i.test(f.name)) parts.push(...await unzip(f));
+      else if (/following/i.test(f.name)) throw new Error("That is the following file. Choose the followers file.");
+      else parts.push({ name: f.name, text: await f.text() });
+    }
+    const list = parts.flatMap(readFollowers);
+    if (!list.length) throw new Error("No followers found in that file.");
+    await change({ op: "followers", list }, `${plural(list.length, "follower")} saved`);
+  } catch (e) { toast(e instanceof SyntaxError ? "That file is not an Instagram followers file." : e.message); }
+}
+
+// ---------- events ----------
+document.addEventListener("click", async (e) => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  if (b.dataset.tab) { tab = b.dataset.tab; history.replaceState(null, "", "#" + tab); render(); scrollTo(0, 0); }
+  else if (b.dataset.filter) { filter = b.dataset.filter; render(); }
+  else if (b.id === "refresh") load(true);
+  else if (b.id === "pick") $("#file").click();
+  else if (b.id === "copy") {
+    const link = location.origin + data.claudePath;
+    try { await navigator.clipboard.writeText(link); toast("Link copied"); } catch { prompt("Copy this link", link); }
+  } else if (b.dataset.op) {
+    const { op, reel, user } = b.dataset;
+    let value = b.dataset.value;
+    if (op === "follow") value = b.getAttribute("aria-pressed") === "true" ? null : value === "true";
+    b.disabled = true;
+    change({ op, reel, user, value }, "Saved");
+  }
+});
+document.addEventListener("toggle", (e) => {
+  const id = e.target.dataset?.id;
+  if (id && !(search && id.startsWith("c:"))) e.target.open ? open.add(id) : open.delete(id);
+}, true);
+document.addEventListener("submit", (e) => {
+  e.preventDefault();
+  const f = e.target;
+  if (f.id === "login") { pin = $("#pin").value.trim(); localStorage.setItem("contest-pin", pin); error = ""; load(); }
+  else if (f.dataset.form) {
+    const post = data.posts.find((p) => p.id === f.dataset.form);
+    change({ op: "reel", reel: post.id, question: f.question.value, answers: f.answers.value,
+      ...(f.include.checked !== post.contest && { include: f.include.checked }) }, "Saved");
+  }
+});
+document.addEventListener("input", (e) => {
+  if (e.target.id !== "q") return;
+  search = e.target.value; const at = e.target.selectionStart; render();
+  const q = $("#q"); q.focus(); q.setSelectionRange(at, at);
+});
+document.addEventListener("change", (e) => { if (e.target.id === "file" && e.target.files.length) importFiles([...e.target.files]); });
+window.addEventListener("hashchange", () => { const h = location.hash.slice(1); if (TABS.includes(h)) { tab = h; render(); } });
+
+render();
+load();
+</script>
+</body>
+</html>

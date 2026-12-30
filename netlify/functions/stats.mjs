@@ -485,4 +485,6 @@ export default async (req) => {
 
 export const config = { path: ["/api/stats", "/claude", "/claude.md"] };
 
+export { env, UserError, graphGet, metaIds };
+
 export const _test = { titleSim, parseChannel, durationSec, mergeReels, insightValue };
