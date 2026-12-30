@@ -20,6 +20,7 @@
     padding: calc(10px + env(safe-area-inset-top)) 14px 10px; border-bottom: 1px solid var(--line); }
   .top { display: flex; align-items: center; gap: 10px; }
   .brand { width: 38px; height: 38px; border-radius: 10px; flex: none; display: block; box-shadow: 0 0 0 1px var(--line); }
+  .top h1 small { white-space: nowrap; }
   .top h1 { font-size: 17px; margin: 0; flex: 1; min-width: 0; line-height: 1.2; }
   .top h1 .t { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .top small { display: block; font-weight: 400; color: var(--muted); font-size: 11.5px; line-height: 1.3; }
@@ -38,10 +39,8 @@
   .tot .logo { width: 22px; height: 22px; }
   .tot b { display: block; font-size: 17px; font-variant-numeric: tabular-nums; line-height: 1.1; }
   .tot small { display: block; font-size: 10.5px; color: var(--muted); }
-  .links { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
-  .links a { display: flex; align-items: center; justify-content: center; min-height: 40px; border-radius: 10px; font-size: 14px; font-weight: 600;
-    color: var(--text); text-decoration: none; background: var(--card); border: 1px solid var(--line); }
-  .links a.main { background: #ffc94d; border-color: #ffc94d; color: #1c1503; }
+  .contest { flex: none; display: flex; align-items: center; height: 36px; padding: 0 13px; border-radius: 999px; font-size: 13.5px; font-weight: 600;
+    text-decoration: none; background: #ffc94d; color: #1c1503; }
   .controls { display: flex; gap: 6px; margin-top: 10px; overflow-x: auto; scrollbar-width: none; }
   .controls button { font-size: 13px; padding: 5px 11px; white-space: nowrap; }
   .controls button.on { background: var(--text); color: var(--bg); border-color: var(--text); }
@@ -112,12 +111,12 @@
   <div class="top">
     <img class="brand" src="/logo-96.png" alt="PMRisHERE">
     <h1 id="ch"><span class="t">PMR Reel Stats</span><small>Loading…</small></h1>
+    <a class="contest" href="/contest">Contest</a>
     <button id="refresh" aria-label="Refresh">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-2.6-6.4M21 4v5h-5"/></svg>
     </button>
   </div>
   <div class="totals" id="totals"></div>
-  <div class="links"><a class="main" href="/contest">Contest</a><a href="/contest#comments">Comments</a></div>
   <div class="controls">
     <button data-sort="new" class="on">Newest</button>
     <button data-sort="views">Most views</button>
@@ -247,7 +246,7 @@ function render() {
   if (!d) return;
   const reels = visibleReels();
   const counts = [
-    d.channel?.subscribers != null && fmtShort.format(d.channel.subscribers) + " subscribers",
+    d.channel?.subscribers != null && fmtShort.format(d.channel.subscribers) + " subs",
     d.meta?.igFollowers != null && fmtShort.format(d.meta.igFollowers) + " IG followers",
   ].filter(Boolean).join(" · ");
   const when = new Date(d.updatedAt);
