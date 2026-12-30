@@ -78,6 +78,20 @@
   ol { padding-left: 20px; margin: 8px 0; } li { margin: 4px 0; }
   .login { max-width: 360px; margin: 14vh auto 0; }
   .login button { width: 100%; margin-top: 12px; }
+  select { width: 100%; font: inherit; font-size: 16px; color: var(--text); background: #101116; border: 1px solid #363a46; border-radius: 10px; padding: 10px 12px; margin-top: 4px; }
+  .seg { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  .seg button { border: 0; border-radius: 0; }
+  .seg [aria-pressed=true] { background: var(--text); color: var(--bg); font-weight: 600; }
+  .wheelbox { position: relative; width: min(100%, 420px); margin: 26px auto 0; aspect-ratio: 1; }
+  .wheelbox::before { content: ""; position: absolute; z-index: 2; left: 50%; top: -14px; transform: translateX(-50%);
+    border: 13px solid transparent; border-top: 24px solid #ffc94d; border-bottom: 0; filter: drop-shadow(0 2px 2px rgba(0,0,0,.6)); }
+  .wheelbox canvas { width: 100%; height: 100%; display: block; }
+  #spin { width: 100%; margin-top: 18px; min-height: 52px; font-size: 17px; background: #ffc94d; border-color: #ffc94d; color: #1c1503; font-weight: 700; }
+  #result { min-height: 62px; text-align: center; margin-top: 14px; }
+  #result b { display: block; font-size: 24px; overflow-wrap: anywhere; }
+  .win { display: grid; grid-template-columns: 28px 1fr; gap: 8px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .win a { color: var(--text); text-decoration: none; font-weight: 600; }
+  .win small { display: block; color: var(--muted); font-size: 13px; }
   #toast { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translateX(-50%); background: var(--text); color: var(--bg);
     padding: 10px 16px; border-radius: 10px; font-size: 14px; max-width: 90vw; z-index: 9; }
   #toast:empty { display: none; }
@@ -93,6 +107,7 @@
   </div>
   <nav role="tablist">
     <button role="tab" data-tab="contest">Contest</button>
+    <button role="tab" data-tab="wheel">Wheel</button>
     <button role="tab" data-tab="comments">Comments</button>
     <button role="tab" data-tab="followers">Followers</button>
   </nav>
@@ -100,6 +115,7 @@
 <main class="wrap" id="main"></main>
 <div id="toast" role="status"></div>
 
+<script src="/wheel.js"></script>
 <script>
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -109,7 +125,7 @@ const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
 const marked = (s) => esc(s).replace(/(^|[^\w.])(@[A-Za-z0-9._]+)/g, '$1<span class="at">$2</span>');
 const profile = (u) => u ? `<a href="https://www.instagram.com/${encodeURIComponent(u)}/" target="_blank" rel="noopener">@${esc(u)}</a>` : "Name hidden by Instagram";
 
-const TABS = ["contest", "comments", "followers"];
+const TABS = ["contest", "wheel", "comments", "followers"];
 let tab = TABS.includes(location.hash.slice(1)) ? location.hash.slice(1) : "contest";
 let pin = localStorage.getItem("contest-pin") || "";
 let data = null, filter = "in", error = "", search = "", busy = false;
@@ -142,6 +158,7 @@ async function change(body, msg) {
 
 // ---------- screens ----------
 function render() {
+  if (spinning) return; // never redraw the page in the middle of a spin
   document.querySelectorAll("nav button").forEach((b) => b.setAttribute("aria-selected", b.dataset.tab === tab));
   $("nav").hidden = !pin;
   const m = $("#main");
@@ -156,7 +173,8 @@ function render() {
   if (!data) { m.innerHTML = err || `<p class="muted">Loading comments from Instagram…</p>`; return; }
   $("#sub").textContent = `@${data.me} · Updated ${when(data.updatedAt)}`;
   const names = data.namesMissing ? `<div class="note"><b>Instagram is hiding who commented.</b> The Meta token needs the instagram_manage_comments permission. Until then nobody can be entered.</div>` : "";
-  m.innerHTML = err + names + { contest, comments, followers }[tab]();
+  m.innerHTML = err + names + { contest, wheel, comments, followers }[tab]();
+  if (tab === "wheel") showWheel();
 }
 
 function contest() {
@@ -210,6 +228,78 @@ function reels() {
         <div class="actions"><button class="main">Save</button><a class="btn" href="${esc(p.url)}" target="_blank" rel="noopener">Open reel</a></div>
       </form></details>`;
   }).join("");
+}
+
+// ---------- wheel ----------
+// Test mode: one reel, space = how many comments the person wrote on it.
+// Contest mode: everyone "on wheel", space = friends mentioned.
+let mode = localStorage.getItem("wheel-mode") || "test", testReel = "", reach = null, spinning = false, turn = 0;
+async function loadReach() {
+  if (reach) return;
+  reach = {};
+  try {
+    const d = await (await fetch("/api/stats?pages=2")).json();
+    for (const r of d.reels || []) if (r.ig) reach[r.ig.url] = r.ig.reach || 0;
+  } catch {}
+  render();
+}
+const reachOf = (p) => reach?.[p.url] || 0;
+function testPosts() { return data.posts.filter((p) => p.comments.length).sort((a, b) => reachOf(b) - reachOf(a)); }
+const winKey = () => "wheel-winners:" + (mode === "test" ? testReel : "contest");
+const winners = () => { try { return JSON.parse(localStorage.getItem(winKey())) || []; } catch { return []; } };
+
+function allSlices() {
+  if (mode === "contest") return data.entries.filter((e) => e.status === "in").map((e) => ({ name: e.user, space: e.space }));
+  const n = {}, own = data.me.toLowerCase();
+  for (const c of data.posts.find((p) => p.id === testReel)?.comments || []) {
+    const u = (c.user || "").toLowerCase();
+    if (u && u !== own) n[u] = (n[u] || 0) + 1;
+  }
+  return Object.entries(n).map(([name, space]) => ({ name, space })).sort((a, b) => b.space - a.space || a.name.localeCompare(b.name));
+}
+const left = () => { const w = winners(); return allSlices().filter((s) => !w.includes(s.name)); };
+const prize = (i) => mode === "test" ? "Test winner" : i < 2 ? "Doomsday 3D ticket + T-shirt" : "Special free gift";
+
+function wheel() {
+  if (!reach) loadReach();
+  const posts = testPosts();
+  if (reach && Object.keys(reach).length && !testReel) testReel = posts[0]?.id || "";
+  if (!testReel && reach) testReel = posts[0]?.id || "";
+  const slices = left(), w = winners(), total = slices.reduce((a, s) => a + s.space, 0), max = data.rules.winners;
+  const unit = mode === "test" ? "comment" : "friend";
+  const full = w.length >= max;
+  return `<div class="seg"><button data-mode="test" aria-pressed="${mode === "test"}">Test</button><button data-mode="contest" aria-pressed="${mode === "contest"}">Real contest</button></div>
+    ${mode === "test" ? `<label>Reel, highest reach first<select id="reel">${posts.map((p) => `<option value="${p.id}" ${p.id === testReel ? "selected" : ""}>${reachOf(p) ? reachOf(p).toLocaleString("en-IN") + " reach · " : ""}${esc(p.title.slice(0, 60))}</option>`).join("")}</select></label>
+      <p class="muted">More comments = more space. Your own replies don't count.</p>` : `<p class="muted">Only people marked "On wheel" are here. More friends mentioned = more space.</p>`}
+    <div class="wheelbox"><canvas id="wheel" role="img" aria-label="Prize wheel with ${plural(slices.length, "person").replace("persons", "people")}"></canvas></div>
+    <button id="spin" ${slices.length && !full ? "" : "disabled"}>${full ? "All winners picked" : slices.length ? "Spin for winner " + (w.length + 1) : reach ? "Nobody on the wheel yet" : "Loading…"}</button>
+    <div id="result" role="status"></div>
+    ${w.length ? `<h2>Winners</h2>${w.map((u, i) => `<div class="win"><span>${i + 1}</span><span>${profile(u)}<small>${prize(i)}</small></span></div>`).join("")}<div class="actions"><button id="again">Start over</button></div>` : ""}
+    ${slices.length ? `<h2>On the wheel · ${slices.length}</h2>${slices.map((s) => `<div class="fol">${profile(s.name)}<span>${plural(s.space, unit)} · ${((s.space / total) * 100).toFixed(1)}%</span></div>`).join("")}` : ""}`;
+}
+function showWheel() {
+  const c = $("#wheel"); turn = 0;
+  c.style.transition = "none"; c.style.transform = "rotate(0deg)";
+  drawWheel(c, left());
+}
+async function spin() {
+  const slices = left(), c = $("#wheel");
+  if (spinning || !slices.length) return;
+  spinning = true; $("#spin").disabled = true; $("#spin").textContent = "Spinning…"; $("#result").textContent = "";
+  document.querySelectorAll("#main button, #main select").forEach((b) => (b.disabled = true));
+  const i = pickWinner(slices), stop = sliceAngle(slices, i, 0.15 + Math.random() * 0.7);
+  const ms = matchMedia("(prefers-reduced-motion: reduce)").matches ? 400 : 7000;
+  turn = 360 * 8 - stop;
+  c.getBoundingClientRect();
+  c.style.transition = `transform ${ms}ms cubic-bezier(.12,.75,.12,1)`;
+  c.style.transform = `rotate(${turn}deg)`;
+  await new Promise((r) => setTimeout(r, ms + 250));
+  const name = slices[i].name, key = winKey(), list = [...winners(), name];
+  localStorage.setItem(key, JSON.stringify(list));
+  $("#result").innerHTML = `<span class="muted">Winner ${list.length} · ${prize(list.length - 1)}</span><b>@${esc(name)}</b>`;
+  // The wheel stays where it stopped until the next step, so everyone can see it.
+  $("#spin").textContent = "Continue"; $("#spin").disabled = false; $("#spin").dataset.next = "1";
+  spinning = false;
 }
 
 function comments() {
@@ -292,7 +382,11 @@ async function importFiles(files) {
 document.addEventListener("click", async (e) => {
   const b = e.target.closest("button");
   if (!b) return;
-  if (b.dataset.tab) { tab = b.dataset.tab; history.replaceState(null, "", "#" + tab); render(); scrollTo(0, 0); }
+  if (spinning) return;
+  if (b.id === "spin") { if (b.dataset.next) render(); else spin(); }
+  else if (b.id === "again") { if (confirm("Clear these winners and start over?")) { localStorage.removeItem(winKey()); render(); } }
+  else if (b.dataset.mode) { mode = b.dataset.mode; localStorage.setItem("wheel-mode", mode); render(); }
+  else if (b.dataset.tab) { tab = b.dataset.tab; history.replaceState(null, "", "#" + tab); render(); scrollTo(0, 0); }
   else if (b.dataset.filter) { filter = b.dataset.filter; render(); }
   else if (b.id === "refresh") load(true);
   else if (b.id === "pick") $("#file").click();
@@ -326,7 +420,9 @@ document.addEventListener("input", (e) => {
   search = e.target.value; const at = e.target.selectionStart; render();
   const q = $("#q"); q.focus(); q.setSelectionRange(at, at);
 });
-document.addEventListener("change", (e) => { if (e.target.id === "file" && e.target.files.length) importFiles([...e.target.files]); });
+document.addEventListener("change", (e) => {
+  if (e.target.id === "reel") { testReel = e.target.value; render(); }
+  if (e.target.id === "file" && e.target.files.length) importFiles([...e.target.files]); });
 window.addEventListener("hashchange", () => { const h = location.hash.slice(1); if (TABS.includes(h)) { tab = h; render(); } });
 
 render();
