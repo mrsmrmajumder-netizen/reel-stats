@@ -82,18 +82,58 @@
   .seg { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
   .seg button { border: 0; border-radius: 0; }
   .seg [aria-pressed=true] { background: var(--text); color: var(--bg); font-weight: 600; }
-  .wheelbox { position: relative; width: min(100%, 420px); margin: 26px auto 0; aspect-ratio: 1; }
-  .wheelbox::before { content: ""; position: absolute; z-index: 2; left: 50%; top: -14px; transform: translateX(-50%);
-    border: 13px solid transparent; border-top: 24px solid #ffc94d; border-bottom: 0; filter: drop-shadow(0 2px 2px rgba(0,0,0,.6)); }
-  .wheelbox canvas { width: 100%; height: 100%; display: block; }
-  #spin { width: 100%; margin-top: 18px; min-height: 52px; font-size: 17px; background: #ffc94d; border-color: #ffc94d; color: #1c1503; font-weight: 700; }
-  #result { min-height: 62px; text-align: center; margin-top: 14px; }
-  #result b { display: block; font-size: 24px; overflow-wrap: anywhere; }
+  .glass { background: linear-gradient(180deg, rgba(255,255,255,.1), rgba(255,255,255,.045)); border: 0; box-shadow: inset 0 0 0 1px rgba(255,255,255,.1), inset 0 1px 0 rgba(255,255,255,.14), 0 12px 30px -16px rgba(0,0,0,.8); }
+  .seg.glass { border-radius: 999px; padding: 3px; }
+  .seg.glass button { border-radius: 999px; background: none; color: #a9adb6; }
+  .seg.glass [aria-pressed=true] { background: rgba(255,255,255,.18); color: #fff; box-shadow: inset 0 1px 0 rgba(255,255,255,.2), 0 2px 6px rgba(0,0,0,.3); }
+  .th { width: 44px; height: 60px; object-fit: cover; border-radius: 10px; background: rgba(255,255,255,.08); flex: none; display: block; }
+  .choose { width: 100%; justify-content: flex-start; gap: 13px; text-align: left; border-radius: 20px; padding: 10px 18px 10px 10px; margin-top: 12px; }
+  .choose:active { background: rgba(255,255,255,.14); }
+  .choose::after { content: ""; width: 8px; height: 8px; border: solid #b4b8c0; border-width: 0 1.7px 1.7px 0; transform: rotate(45deg) translate(-3px,-3px); flex: none; }
+  .g2 { flex: 1; min-width: 0; } .g2 b { font-weight: 600; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .g2 small { display: block; font-size: 13px; color: #b4b8c0; margin-top: 2px; }
+  .wheelbox { position: relative; width: min(100%, 420px); aspect-ratio: 1; margin: 36px auto 0; border-radius: 50%; padding: 11px;
+    background: conic-gradient(from 20deg, #b9bdc5, #3a3d44 12%, #777c86 24%, #25272c 38%, #92979f 52%, #303339 64%, #a2a7b0 78%, #34373d 90%, #b9bdc5);
+    box-shadow: 0 34px 70px -18px rgba(0,0,0,.95), 0 0 0 1px rgba(0,0,0,.7), inset 0 0 0 1px rgba(255,255,255,.22); }
+  .wheelbox canvas { width: 100%; height: 100%; display: block; border-radius: 50%; will-change: transform; }
+  .dome { position: absolute; inset: 11px; border-radius: 50%; pointer-events: none;
+    background: radial-gradient(82% 56% at 50% 0, rgba(255,255,255,.26), rgba(255,255,255,.07) 54%, transparent 71%);
+    box-shadow: inset 0 0 0 1.5px rgba(0,0,0,.7), inset 0 8px 24px rgba(0,0,0,.4), inset 0 -1px 1px rgba(255,255,255,.2); }
+  .hub { position: absolute; inset: 0; margin: auto; width: 21%; aspect-ratio: 1; border-radius: 50%; padding: 4px;
+    background: linear-gradient(160deg, #d3d6dc, #44474e 45%, #888d96); box-shadow: 0 8px 22px rgba(0,0,0,.6), 0 0 0 1px rgba(0,0,0,.5); }
+  .hub img { width: 100%; height: 100%; border-radius: 50%; display: block; object-fit: cover; }
+  .pin { position: absolute; z-index: 2; left: 50%; top: -18px; width: 22px; height: 44px; margin-left: -11px; transform-origin: 50% 9px; filter: drop-shadow(0 4px 5px rgba(0,0,0,.6)); }
+  #result { min-height: 76px; text-align: center; margin: 22px 0 14px; }
+  #result b { display: block; font-size: clamp(25px, 7.6vw, 34px); line-height: 1.2; font-weight: 600; letter-spacing: -.025em; overflow-wrap: anywhere; }
+  #result.live b { color: #c3c6cd; font-weight: 500; }
+  #result.won b { animation: won .7s cubic-bezier(.2,.8,.2,1) both; }
+  @keyframes won { from { transform: scale(.93); opacity: .3; } }
+  #spin { width: 100%; min-height: 54px; border-radius: 999px; font-size: 17px; font-weight: 600; color: #0b0c0e; border: 0; background: linear-gradient(180deg, #fff, #dfe2e7); box-shadow: inset 0 1px 0 #fff, 0 14px 30px -12px rgba(255,255,255,.22); transition: opacity .3s, transform .2s; }
+  #spin:active { transform: scale(.98); }
+  body.busy #main :is(.seg, .choose, .rest), body.busy header { opacity: .4; pointer-events: none; }
+  body.busy #spin { opacity: .35; }
+  /* glass sheet, used in place of the phone's own lists and popups */
+  dialog { border: 0; padding: 0; color: var(--text); width: min(100%, 560px); max-width: none; max-height: 80dvh; margin: auto auto 0; border-radius: 30px 30px 0 0; overflow: hidden;
+    background: linear-gradient(180deg, rgba(86,91,101,.55), rgba(34,37,43,.68)); -webkit-backdrop-filter: blur(40px) saturate(1.6); backdrop-filter: blur(40px) saturate(1.6);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.28), inset 0 0 0 1px rgba(255,255,255,.08), 0 -20px 70px rgba(0,0,0,.5); }
+  dialog[open] { display: flex; flex-direction: column; animation: up .45s cubic-bezier(.2,.9,.25,1); }
+  @keyframes up { from { transform: translateY(100%); } }
+  dialog::backdrop { background: rgba(0,0,0,.38); }
+  .grab { width: 38px; height: 5px; border-radius: 9px; background: rgba(255,255,255,.35); margin: 10px auto 0; flex: none; }
+  .head { padding: 14px 22px 12px; flex: none; } .head b { display: block; font-size: 20px; font-weight: 600; letter-spacing: -.02em; } .head span { font-size: 13.5px; color: #c3c6cd; }
+  .opts { overflow-y: auto; overscroll-behavior: contain; padding: 0 10px calc(14px + env(safe-area-inset-bottom)); scrollbar-width: none; }
+  .opts button { width: 100%; justify-content: flex-start; text-align: left; gap: 14px; padding: 9px 12px; border: 0; border-radius: 18px; background: none; }
+  .opts [aria-pressed=true] { background: rgba(255,255,255,.15); box-shadow: inset 0 1px 0 rgba(255,255,255,.16); }
+  .tick { width: 24px; height: 24px; flex: none; visibility: hidden; } [aria-pressed=true] > .tick { visibility: visible; }
+  .btns { display: grid; gap: 10px; padding: 6px 20px calc(22px + env(safe-area-inset-bottom)); }
+  .btns button { min-height: 52px; border-radius: 999px; font-size: 16px; border: 0; background: rgba(255,255,255,.14); } .btns .main { background: #fff; }
+  @media (min-width: 700px) { dialog { margin: auto; border-radius: 30px; } .grab { visibility: hidden; } }
   .win { display: grid; grid-template-columns: 28px 1fr; gap: 8px; padding: 10px 0; border-bottom: 1px solid var(--line); }
   .win a { color: var(--text); text-decoration: none; font-weight: 600; }
   .win small { display: block; color: var(--muted); font-size: 13px; }
-  #toast { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translateX(-50%); background: var(--text); color: var(--bg);
-    padding: 10px 16px; border-radius: 10px; font-size: 14px; max-width: 90vw; z-index: 9; }
+  #toast { position: fixed; left: 50%; bottom: calc(26px + env(safe-area-inset-bottom)); transform: translateX(-50%); color: #fff; padding: 13px 22px; border-radius: 999px;
+    font-size: 14.5px; font-weight: 500; width: max-content; max-width: 90vw; text-align: center; z-index: 9; background: linear-gradient(180deg, rgba(96,101,112,.6), rgba(48,52,60,.68));
+    -webkit-backdrop-filter: blur(30px) saturate(1.6); backdrop-filter: blur(30px) saturate(1.6); box-shadow: inset 0 1px 0 rgba(255,255,255,.28), inset 0 0 0 1px rgba(255,255,255,.08), 0 14px 40px rgba(0,0,0,.55); }
   #toast:empty { display: none; }
   @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
 </style>
@@ -114,6 +154,7 @@
 </div></header>
 <main class="wrap" id="main"></main>
 <div id="toast" role="status"></div>
+<dialog id="sheet"></dialog>
 
 <script src="/wheel.js"></script>
 <script>
@@ -233,7 +274,7 @@ function reels() {
 // ---------- wheel ----------
 // Test mode: one reel, space = how many comments the person wrote on it.
 // Contest mode: everyone "on wheel", space = friends mentioned.
-let mode = localStorage.getItem("wheel-mode") || "test", testReel = "", reach = null, spinning = false, turn = 0;
+let mode = localStorage.getItem("wheel-mode") || "test", testReel = "", reach = null, spinning = false;
 async function loadReach() {
   if (reach) return;
   reach = {};
@@ -268,38 +309,75 @@ function wheel() {
   const slices = left(), w = winners(), total = slices.reduce((a, s) => a + s.space, 0), max = data.rules.winners;
   const unit = mode === "test" ? "comment" : "friend";
   const full = w.length >= max;
-  return `<div class="seg"><button data-mode="test" aria-pressed="${mode === "test"}">Test</button><button data-mode="contest" aria-pressed="${mode === "contest"}">Real contest</button></div>
-    ${mode === "test" ? `<label>Reel, highest reach first<select id="reel">${posts.map((p) => `<option value="${p.id}" ${p.id === testReel ? "selected" : ""}>${reachOf(p) ? reachOf(p).toLocaleString("en-IN") + " reach · " : ""}${esc(p.title.slice(0, 60))}</option>`).join("")}</select></label>
-      <p class="muted">More comments = more space. Your own replies don't count.</p>` : `<p class="muted">Only people marked "On wheel" are here. More friends mentioned = more space.</p>`}
-    <div class="wheelbox"><canvas id="wheel" role="img" aria-label="Prize wheel with ${plural(slices.length, "person").replace("persons", "people")}"></canvas></div>
-    <button id="spin" ${slices.length && !full ? "" : "disabled"}>${full ? "All winners picked" : slices.length ? "Spin for winner " + (w.length + 1) : reach ? "Nobody on the wheel yet" : "Loading…"}</button>
-    <div id="result" role="status"></div>
-    ${w.length ? `<h2>Winners</h2>${w.map((u, i) => `<div class="win"><span>${i + 1}</span><span>${profile(u)}<small>${prize(i)}</small></span></div>`).join("")}<div class="actions"><button id="again">Start over</button></div>` : ""}
-    ${slices.length ? `<h2>On the wheel · ${slices.length}</h2>${slices.map((s) => `<div class="fol">${profile(s.name)}<span>${plural(s.space, unit)} · ${((s.space / total) * 100).toFixed(1)}%</span></div>`).join("")}` : ""}`;
+  const post = posts.find((p) => p.id === testReel);
+  const pic = (p) => p.thumb ? `<img class="th" src="${esc(p.thumb)}" alt="">` : '<span class="th"></span>';
+  return `<div class="seg glass"><button data-mode="test" aria-pressed="${mode === "test"}">Test</button><button data-mode="contest" aria-pressed="${mode === "contest"}">Real contest</button></div>
+    ${mode === "test" ? (post ? `<button class="choose glass" id="choose" aria-haspopup="dialog">${pic(post)}<span class="g2"><b>${esc(post.title)}</b><small>${reelInfo(post)}</small></span></button>` : "") + `<p class="muted">More comments = more space. Your own replies don't count.</p>` : `<p class="muted">Only people marked "On wheel" are here. More friends mentioned = more space.</p>`}
+    <div class="wheelbox"><canvas id="wheel" role="img" aria-label="Prize wheel, ${slices.length} on it"></canvas><div class="dome"></div><div class="hub"><img src="/icon-192.png" alt=""></div>
+      <svg class="pin" id="pin-mark" viewBox="0 0 22 44" aria-hidden="true"><defs><linearGradient id="steel"><stop offset="0" stop-color="#fff"/><stop offset=".5" stop-color="#e6e8ec"/><stop offset=".5" stop-color="#a7abb3"/><stop offset="1" stop-color="#cfd2d8"/></linearGradient></defs><path d="M11 43.5C10 43.5 9.4 42.6 9.1 41.6L2.6 14.2A9 9 0 1 1 19.4 14.2L12.9 41.6C12.6 42.6 12 43.5 11 43.5Z" fill="url(#steel)"/><circle cx="11" cy="9.6" r="2.6" fill="#2a2d32"/></svg></div>
+    <div id="result" role="status"><span class="muted">${slices.length ? slices.length + (slices.length === 1 ? " person" : " people") + " on the wheel" : "&nbsp;"}</span><b>${full ? "All winners picked" : slices.length ? "Winner " + (w.length + 1) : reach ? "Nobody on the wheel yet" : "Loading…"}</b><span class="muted">${full || !slices.length ? "" : prize(w.length)}</span></div>
+    <button id="spin" ${slices.length && !full ? "" : "disabled"}>Spin</button>
+    <div class="rest">${w.length ? `<h2>Winners</h2>${w.map((u, i) => `<div class="win"><span>${i + 1}</span><span>${profile(u)}<small>${prize(i)}</small></span></div>`).join("")}<div class="actions"><button id="again" class="glass">Start over</button></div>` : ""}
+    ${slices.length ? `<h2>On the wheel · ${slices.length}</h2>${slices.map((s) => `<div class="fol">${profile(s.name)}<span>${plural(s.space, unit)} · ${((s.space / total) * 100).toFixed(1)}%</span></div>`).join("")}` : ""}</div>`;
 }
-function showWheel() {
-  const c = $("#wheel"); turn = 0;
-  c.style.transition = "none"; c.style.transform = "rotate(0deg)";
-  drawWheel(c, left());
+const reelInfo = (p) => (reachOf(p) ? reachOf(p).toLocaleString("en-IN") + " reach · " : "") + plural(p.comments.length, "comment");
+
+function sheet(html) {
+  const s = $("#sheet");
+  s.innerHTML = '<div class="grab"></div>' + html;
+  s.showModal();
+  s.querySelector("[aria-pressed=true]")?.scrollIntoView({ block: "center" });
 }
+function chooseReel() {
+  sheet(`<div class="head"><b>Choose a reel</b><span>Highest reach first</span></div><div class="opts">${testPosts().map((p) =>
+    `<button data-pick="${p.id}" aria-pressed="${p.id === testReel}">${p.thumb ? `<img class="th" src="${esc(p.thumb)}" alt="" loading="lazy">` : '<span class="th"></span>'}<span class="g2"><b>${esc(p.title)}</b><small>${reelInfo(p)}</small></span><svg class="tick" viewBox="0 0 24 24"><circle cx="12" cy="12" r="12" fill="#fff"/><path d="M7 12.4l3.3 3.3L17 9" fill="none" stroke="#14161a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`).join("")}</div>`);
+}
+
+let turn = 0, shown = null; // shown: what is painted now, to repaint it sharp after a resize
+function redraw() { const c = $("#wheel"); if (c && shown && !spinning) drawWheel(c, shown.slices, shown.win, 1); }
+function showWheel() { turn = 0; shown = { slices: left(), win: -1 }; redraw(); }
+
+// Runs step(0..1) every frame. Still finishes if the screen goes off midway.
+function animate(ms, step) {
+  return new Promise((done) => {
+    const t0 = performance.now(); let over = false;
+    const end = () => { if (!over) { over = true; step(1); done(); } };
+    const frame = (now) => {
+      if (over) return;
+      const t = Math.max(0, (now - t0) / ms);
+      if (t >= 1) return end();
+      step(t); requestAnimationFrame(frame);
+    };
+    requestAnimationFrame(frame); setTimeout(end, ms + 400);
+  });
+}
+
 async function spin() {
-  const slices = left(), c = $("#wheel");
+  const slices = left(), c = $("#wheel"), pinMark = $("#pin-mark"), out = $("#result");
   if (spinning || !slices.length) return;
-  spinning = true; $("#spin").disabled = true; $("#spin").textContent = "Spinning…"; $("#result").textContent = "";
-  document.querySelectorAll("#main button, #main select").forEach((b) => (b.disabled = true));
-  const i = pickWinner(slices), stop = sliceAngle(slices, i, 0.15 + Math.random() * 0.7);
-  const ms = matchMedia("(prefers-reduced-motion: reduce)").matches ? 400 : 7000;
-  turn = 360 * 8 - stop;
-  c.getBoundingClientRect();
-  c.style.transition = `transform ${ms}ms cubic-bezier(.12,.75,.12,1)`;
-  c.style.transform = `rotate(${turn}deg)`;
-  await new Promise((r) => setTimeout(r, ms + 250));
-  const name = slices[i].name, key = winKey(), list = [...winners(), name];
-  localStorage.setItem(key, JSON.stringify(list));
-  $("#result").innerHTML = `<span class="muted">Winner ${list.length} · ${prize(list.length - 1)}</span><b>@${esc(name)}</b>`;
-  // The wheel stays where it stopped until the next step, so everyone can see it.
-  $("#spin").textContent = "Continue"; $("#spin").disabled = false; $("#spin").dataset.next = "1";
-  spinning = false;
+  spinning = true; document.body.classList.add("busy");
+  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const nth = winners().length, i = pickWinner(slices);
+  const goal = 360 * (calm ? 1 : 9) - sliceAngle(slices, i, 0.12 + Math.random() * 0.76);
+  const [top, name, sub] = out.children;
+  out.className = "live"; top.textContent = "Winner " + (nth + 1); sub.innerHTML = "&nbsp;";
+  let was = -1, bend = 0;
+  await animate(calm ? 600 : 9000, (t) => {
+    turn = goal * spinEase(t);
+    c.style.transform = `rotate(${turn}deg)`;
+    const at = sliceUnderPointer(slices, turn);
+    if (at !== was) { if (was >= 0) bend = -15; was = at; name.textContent = "@" + slices[at].name; }
+    bend *= 0.84; // the pointer flicks on every edge and settles back
+    pinMark.style.transform = `rotate(${bend.toFixed(2)}deg)`;
+  });
+  pinMark.style.transform = "";
+  localStorage.setItem(winKey(), JSON.stringify([...winners(), slices[i].name]));
+  name.textContent = "@" + slices[i].name; sub.textContent = prize(nth); out.className = "won";
+  await animate(calm ? 1 : 650, (t) => drawWheel(c, slices, i, 1 - Math.pow(1 - t, 3)));
+  // Stays like this until the next step, so everyone can see who won.
+  shown = { slices, win: i };
+  $("#spin").textContent = "Continue"; $("#spin").dataset.next = "1";
+  document.body.classList.remove("busy"); spinning = false; redraw();
 }
 
 function comments() {
@@ -384,7 +462,11 @@ document.addEventListener("click", async (e) => {
   if (!b) return;
   if (spinning) return;
   if (b.id === "spin") { if (b.dataset.next) render(); else spin(); }
-  else if (b.id === "again") { if (confirm("Clear these winners and start over?")) { localStorage.removeItem(winKey()); render(); } }
+  else if (b.id === "again") { sheet('<div class="head"><b>Start over?</b><span>This clears the winners picked so far.</span></div><div class="btns"><button class="main" id="clear">Clear winners</button><button id="cancel">Keep them</button></div>'); }
+  else if (b.id === "clear") { localStorage.removeItem(winKey()); $("#sheet").close(); render(); }
+  else if (b.id === "cancel") $("#sheet").close();
+  else if (b.id === "choose") chooseReel();
+  else if (b.dataset.pick) { testReel = b.dataset.pick; $("#sheet").close(); render(); }
   else if (b.dataset.mode) { mode = b.dataset.mode; localStorage.setItem("wheel-mode", mode); render(); }
   else if (b.dataset.tab) { tab = b.dataset.tab; history.replaceState(null, "", "#" + tab); render(); scrollTo(0, 0); }
   else if (b.dataset.filter) { filter = b.dataset.filter; render(); }
@@ -392,7 +474,7 @@ document.addEventListener("click", async (e) => {
   else if (b.id === "pick") $("#file").click();
   else if (b.id === "copy") {
     const link = location.origin + data.claudePath;
-    try { await navigator.clipboard.writeText(link); toast("Link copied"); } catch { prompt("Copy this link", link); }
+    try { await navigator.clipboard.writeText(link); toast("Link copied"); } catch { sheet(`<div class="head"><b>Copy this link</b></div><div class="btns"><input type="text" readonly value="${esc(link)}" onfocus="this.select()"></div>`); }
   } else if (b.dataset.op) {
     const { op, reel, user } = b.dataset;
     let value = b.dataset.value;
@@ -421,8 +503,9 @@ document.addEventListener("input", (e) => {
   const q = $("#q"); q.focus(); q.setSelectionRange(at, at);
 });
 document.addEventListener("change", (e) => {
-  if (e.target.id === "reel") { testReel = e.target.value; render(); }
   if (e.target.id === "file" && e.target.files.length) importFiles([...e.target.files]); });
+$("#sheet").addEventListener("click", (e) => { if (e.target.id === "sheet") e.target.close(); }); // tap outside
+window.addEventListener("resize", redraw);
 window.addEventListener("hashchange", () => { const h = location.hash.slice(1); if (TABS.includes(h)) { tab = h; render(); } });
 
 render();
