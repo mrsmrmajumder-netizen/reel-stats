@@ -302,7 +302,9 @@ function mergeReels(yt, ig, fb, windowHours = 3) {
           //         and a late post can't go live well before the reel did.
           const ld = Math.abs(post.seconds - r.seconds);
           if (ld > LENGTH_TOLERANCE_S) return;
-          if (d <= SAME_TIME_MS) pairs.push({ pi, ri, d, ld, tier: 0 });
+          // Same caption and same length: the same reel, even when it went up earlier.
+          const sameCaption = d <= 7 * 86400000 && Math.max(titleSim(post.title, r.title), titleSim(post.title, r.ig?.title)) >= 0.8;
+          if (d <= SAME_TIME_MS || sameCaption) pairs.push({ pi, ri, d, ld, tier: 0 });
           else if (t >= Date.parse(r.publishedAt) - SAME_TIME_MS) pairs.push({ pi, ri, d, ld, tier: 1 });
         } else if (d <= MATCH_WINDOW_MS) pairs.push({ pi, ri, d, ld: 0, tier: 0 });
         else if (d <= 7 * 86400000) {
