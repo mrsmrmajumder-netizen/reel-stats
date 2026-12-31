@@ -3,13 +3,15 @@
 // PMRisHERE Marvel Contest, final rules:
 //  - Instagram only, 1 to 30 January 2027 (Bangladesh time). Live spin on 31 January.
 //  - Follow, like the announcement reel, mention at least 3 friends on it, answer all 30 questions.
-//  - Only mentions on the announcement reel count, at most 5 from one comment. More mentions = more space.
+//  - Only mentions on the announcement reel count, at most 3 from one comment, any number of comments.
+//    Each friend counts once per person. More mentions = more space.
+//  - Comments from before the limit went from 5 to 3 keep all of their mentions, up to the old 5.
 //  - A wrong answer never removes anyone. Only the correct answer on the right reel counts.
 
 export const RULES = {
   start: "2027-01-01", end: "2027-01-30", spin: "2027-01-31", // Bangladesh dates
   closes: "2027-01-30T18:00:00Z", // 31 January 12:00 AM in Bangladesh: comments from here on do not count
-  minMentions: 3, maxPerComment: 5, questions: 30, winners: 10,
+  minMentions: 3, maxPerComment: 3, oldMaxPerComment: 5, limitChanged: "2026-12-31T20:01:00Z", questions: 30, winners: 10,
 };
 
 export const bdDate = (iso) => new Date(Date.parse(iso) + 6 * 3600e3).toISOString().slice(0, 10);
@@ -84,8 +86,9 @@ export function buildContest(posts, state, me) {
   const announcement = announcementId(posts, state);
   each(byId.get(announcement), (p, c) => {
     const names = mentionsIn(c.text, [own, p.user]);
-    for (const n of names.slice(0, RULES.maxPerComment)) p.friends.add(n);
-    p.over += Math.max(0, names.length - RULES.maxPerComment);
+    const max = Date.parse(c.at) < Date.parse(RULES.limitChanged) ? RULES.oldMaxPerComment : RULES.maxPerComment;
+    for (const n of names.slice(0, max)) p.friends.add(n);
+    p.over += Math.max(0, names.length - max);
     p.joined ??= c.at;
   });
 
@@ -158,7 +161,7 @@ export function contestReport({ me, updatedAt, followers, namesMissing, stale },
   p("## Rules");
   p("- 1 to 30 January 2027, Bangladesh time. Instagram only. Live spin on 31 January, 10 different winners.");
   p("- To win: follow, like the announcement reel, mention at least 3 friends on it, answer all 30 questions correctly.");
-  p("- Only mentions on the announcement reel count, at most 5 from one comment. More mentions = more wheel space.");
+  p("- Only mentions on the announcement reel count, at most 3 from one comment (5 before the limit changed on 1 January). Any number of comments. Each friend counts once per person. More mentions = more wheel space.");
   p("- NEEDS MORE MENTIONS: not on the wheel. JOINED: on the wheel, cannot win yet. BLANK: on the wheel without a name until everything is done. ACTIVE: everything done, in the final spin.");
   p("- Prizes: 1st and 2nd get a Doomsday 3D ticket at any Cineplex in Bangladesh, a Marvel themed T-shirt and exclusive Marvel themed merchandise. 3rd to 10th get exclusive Marvel themed merchandise.");
   p("- The final spin runs inside the app. Questions and answers are left out of this report on purpose.");
