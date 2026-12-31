@@ -1,4 +1,4 @@
 .env
 .netlify
 node_modules
-.contest-local.json
+.contest-local.json*

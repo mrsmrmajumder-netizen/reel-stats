@@ -1,14 +1,5 @@
 // Prize wheel. slices: [{ name, space }]. Loaded by contest.html.
 
-// Fair pick: chance = space / total. Whole numbers, no rounding bias.
-function pickWinner(slices) {
-  const total = slices.reduce((a, s) => a + s.space, 0);
-  const limit = Math.floor(2 ** 32 / total) * total, box = new Uint32Array(1);
-  do crypto.getRandomValues(box); while (box[0] >= limit);
-  let x = box[0] % total;
-  return slices.findIndex((s) => (x -= s.space) < 0);
-}
-
 // Middle part of a slice, as degrees clockwise from the top.
 function sliceAngle(slices, i, at = 0.5) {
   const total = slices.reduce((a, s) => a + s.space, 0);
@@ -46,8 +37,9 @@ const toneOf = (i, n) => { // neighbours never match, also where the last slice 
 };
 
 // win: index of the winning slice, lit: 0 -> 1 as it lights up
-function drawWheel(canvas, slices, win = -1, lit = 0) {
-  const size = canvas.clientWidth || 340, d = Math.min(3, devicePixelRatio || 1), r = size / 2;
+// A slice without a name is BLANK: it keeps its space but stays smoky and empty.
+function drawWheel(canvas, slices, win = -1, lit = 0, size = canvas.clientWidth || 340, d = Math.min(3, devicePixelRatio || 1)) {
+  const r = size / 2;
   const px = Math.round(size * d);
   if (canvas.width !== px) canvas.width = canvas.height = px;
   const g = canvas.getContext("2d");
@@ -70,6 +62,7 @@ function drawWheel(canvas, slices, win = -1, lit = 0) {
     const pane = g.createLinearGradient(x0, y0, sweep > 6 ? -x0 : x1, sweep > 6 ? -y0 : y1);
     pane.addColorStop(0, "rgba(255,255,255,.17)"); pane.addColorStop(0.45, "rgba(255,255,255,.02)"); pane.addColorStop(1, "rgba(0,0,0,.3)");
     path(); g.fillStyle = pane; g.fill();
+    if (!s.name) { path(); g.fillStyle = "rgba(16,18,22,.56)"; g.fill(); }
     if (win >= 0 && !mine) { path(); g.fillStyle = "rgba(9,10,13," + 0.68 * lit + ")"; g.fill(); }
     if (mine) {
       g.save(); g.globalCompositeOperation = "lighter"; g.globalAlpha = 0.6 * lit; // glows in its own colour
@@ -78,7 +71,7 @@ function drawWheel(canvas, slices, win = -1, lit = 0) {
       path(); g.fillStyle = glow; g.fill(); g.restore();
     }
     const f = Math.min(14.5, sweep * r * 0.6);
-    if (f >= 6.5) {
+    if (s.name && f >= 6.5) {
       g.save(); g.rotate(a + sweep / 2);
       g.fillStyle = "rgba(255,255,255," + (win >= 0 && !mine ? 0.95 - 0.65 * lit : 0.95) + ")";
       g.shadowColor = "rgba(0,0,0,.45)"; g.shadowBlur = 3 * d; g.shadowOffsetY = d;
@@ -100,4 +93,36 @@ function drawWheel(canvas, slices, win = -1, lit = 0) {
       a += (s.space / total) * Math.PI * 2;
     }
   }
+}
+
+// The picture for the WhatsApp community: 1080 x 1350, only the wheel and plain counts.
+async function statusPicture({ slices, title, date, big, small, foot }) {
+  const c = document.createElement("canvas"), W = (c.width = 1080), H = (c.height = 1350), g = c.getContext("2d");
+  const bg = g.createRadialGradient(W / 2, 560, 80, W / 2, 620, 1000);
+  bg.addColorStop(0, "#2b2f37"); bg.addColorStop(0.55, "#15171c"); bg.addColorStop(1, "#0b0c0f");
+  g.fillStyle = bg; g.fillRect(0, 0, W, H);
+  const say = (t, y, font, color) => { g.font = font + ' -apple-system, "SF Pro Display", "Segoe UI", Roboto, sans-serif'; g.fillStyle = color; g.fillText(t, W / 2, y, W - 120); };
+  g.textAlign = "center"; g.textBaseline = "alphabetic";
+  say(title, 104, "600 50px", "#fff"); say(date, 154, "400 31px", "#b0b4bd");
+  const x = W / 2, y = 640, R = 424, r = 390;
+  const wheel = document.createElement("canvas"), tiny = document.createElement("canvas");
+  drawWheel(wheel, slices, -1, 0, 430, (r * 2) / 430);
+  tiny.width = tiny.height = 48; tiny.getContext("2d").drawImage(wheel, 0, 0, 48, 48);
+  const disc = (rad) => { g.beginPath(); g.arc(x, y, rad, 0, 7); };
+  g.save(); g.shadowColor = "rgba(0,0,0,.7)"; g.shadowBlur = 70; g.shadowOffsetY = 36; disc(R); g.fillStyle = "#1a1c21"; g.fill(); g.restore();
+  g.save(); disc(R); g.clip(); g.imageSmoothingQuality = "high"; g.drawImage(tiny, x - R - 14, y - R - 14, R * 2 + 28, R * 2 + 28); // soft copy = glass rim
+  const rim = g.createLinearGradient(x - 120, y - R, x + 120, y + R);
+  rim.addColorStop(0, "rgba(255,255,255,.5)"); rim.addColorStop(0.4, "rgba(255,255,255,.14)"); rim.addColorStop(1, "rgba(255,255,255,.3)");
+  g.fillStyle = rim; g.fillRect(x - R, y - R, R * 2, R * 2); g.restore();
+  g.drawImage(wheel, x - r, y - r, r * 2, r * 2);
+  g.save(); disc(r); g.clip();
+  const dome = g.createRadialGradient(x, y - r, 0, x, y - r, r * 1.15);
+  dome.addColorStop(0, "rgba(255,255,255,.24)"); dome.addColorStop(0.7, "rgba(255,255,255,.05)"); dome.addColorStop(1, "rgba(255,255,255,0)");
+  g.fillStyle = dome; g.fillRect(x - r, y - r, r * 2, r * 2); g.restore();
+  g.strokeStyle = "rgba(255,255,255,.34)"; g.lineWidth = 2; disc(r); g.stroke(); disc(R - 1); g.stroke();
+  const logo = new Image(); logo.src = "/icon-512.png"; await logo.decode();
+  g.save(); g.shadowColor = "rgba(0,0,0,.5)"; g.shadowBlur = 34; g.shadowOffsetY = 10; disc(104); g.fillStyle = "#8d929b"; g.fill(); g.restore();
+  g.save(); disc(94); g.clip(); g.drawImage(logo, x - 94, y - 94, 188, 188); g.restore();
+  say(big, 1176, "600 56px", "#fff"); say(small, 1230, "400 32px", "#c3c6cd"); say(foot, 1296, "400 28px", "#8f949e");
+  return new Promise((ok) => c.toBlob(ok, "image/png"));
 }

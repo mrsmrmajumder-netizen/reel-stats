@@ -70,15 +70,12 @@
   label { display: block; font-size: 13px; color: var(--muted); margin-top: 10px; }
   input[type=text], input[type=password], input[type=search] { width: 100%; font: inherit; font-size: 16px; color: var(--text); background: #101116; border: 1px solid #363a46;
     border-radius: 10px; padding: 10px 12px; margin-top: 4px; }
-  .sw { display: flex; align-items: center; gap: 10px; font-size: 14px; color: var(--text); min-height: 40px; }
-  .sw input { width: 20px; height: 20px; }
   .fol { display: flex; justify-content: space-between; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); }
   .fol a { color: var(--text); text-decoration: none; overflow: hidden; text-overflow: ellipsis; }
   .fol span { color: var(--muted); font-size: 13px; flex: none; }
   ol { padding-left: 20px; margin: 8px 0; } li { margin: 4px 0; }
   .login { max-width: 360px; margin: 14vh auto 0; }
   .login button { width: 100%; margin-top: 12px; }
-  select { width: 100%; font: inherit; font-size: 16px; color: var(--text); background: #101116; border: 1px solid #363a46; border-radius: 10px; padding: 10px 12px; margin-top: 4px; }
   .seg { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
   .seg button { border: 0; border-radius: 0; }
   .seg [aria-pressed=true] { background: var(--text); color: var(--bg); font-weight: 600; }
@@ -114,7 +111,7 @@
   @keyframes won { from { transform: scale(.93); opacity: .3; } }
   #spin { width: 100%; min-height: 54px; border-radius: 999px; font-size: 17px; font-weight: 600; color: #0b0c0e; border: 0; background: linear-gradient(180deg, #fff, #dfe2e7); box-shadow: inset 0 1px 0 #fff, 0 14px 30px -12px rgba(255,255,255,.22); transition: opacity .3s, transform .2s; }
   #spin:active { transform: scale(.98); }
-  body.busy #main :is(.seg, .choose, .rest), body.busy header { opacity: .4; pointer-events: none; }
+  body.busy header { opacity: .4; pointer-events: none; }
   body.busy #spin { opacity: .35; }
   /* glass sheet, used in place of the phone's own lists and popups */
   dialog { border: 0; padding: 0; color: var(--text); width: min(100%, 560px); max-width: none; max-height: 80dvh; margin: auto auto 0; border-radius: 30px 30px 0 0; overflow: hidden;
@@ -139,6 +136,44 @@
     font-size: 14.5px; font-weight: 500; width: max-content; max-width: 90vw; text-align: center; z-index: 9; background: linear-gradient(180deg, rgba(96,101,112,.6), rgba(48,52,60,.68));
     -webkit-backdrop-filter: blur(30px) saturate(1.6); backdrop-filter: blur(30px) saturate(1.6); box-shadow: inset 0 1px 0 rgba(255,255,255,.28), inset 0 0 0 1px rgba(255,255,255,.08), 0 14px 40px rgba(0,0,0,.55); }
   #toast:empty { display: none; }
+  nav button { padding: 9px 0; font-size: 13.5px; }
+  .set { border-radius: 20px; padding: 0 14px; }
+  .set > * { display: flex; align-items: center; gap: 13px; width: 100%; min-height: 72px; padding: 10px 0; border: 0; border-radius: 0; background: none; text-align: left; }
+  .set > * + * { border-top: 1px solid rgba(255,255,255,.08); }
+  .switch { width: 50px; height: 30px; flex: none; border-radius: 99px; background: rgba(255,255,255,.16); box-shadow: inset 0 1px 3px rgba(0,0,0,.35); position: relative; transition: background .25s; }
+  .switch::before { content: ""; position: absolute; left: 2px; top: 2px; width: 26px; height: 26px; border-radius: 50%; background: #fff; box-shadow: 0 2px 5px rgba(0,0,0,.4); transition: transform .28s cubic-bezier(.3,1.1,.4,1); }
+  [aria-checked=true] .switch { background: var(--good); } [aria-checked=true] .switch::before { transform: translateX(20px); }
+  .more::after { content: ""; width: 8px; height: 8px; border: solid #b4b8c0; border-width: 0 1.7px 1.7px 0; transform: rotate(-45deg); flex: none; margin-right: 4px; }
+  #main .nums { margin-top: 14px; border: 0; border-radius: 18px; }
+  .find { display: flex; gap: 8px; margin: 16px 0 12px; } .find input { margin: 0; border-radius: 999px; padding-left: 16px; } .find button { border-radius: 999px; flex: none; }
+  .warnbtn { width: 100%; justify-content: flex-start; margin-top: 12px; border-radius: 16px; color: #ffe08a; text-align: left; }
+  .st { font-size: 11px; font-weight: 600; letter-spacing: .02em; text-align: right; max-width: 98px; line-height: 1.25; flex: none; color: var(--muted); }
+  .st.ACTIVE { color: var(--good); } .st.JOINED { color: var(--text); } .st.NEEDS { color: var(--warn); } .st.DISQUALIFIED { color: var(--bad); }
+  .ico { width: 13px; height: 13px; vertical-align: -2px; margin-right: 3px; } .yes { color: var(--good); } .no { color: var(--bad); }
+  .line { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 58px; border-bottom: 1px solid var(--line); }
+  .line > span { min-width: 0; } .line small { display: block; color: var(--muted); font-size: 12.5px; }
+  .line .seg { width: 132px; flex: none; } .line .seg button { min-height: 38px; padding: 0; }
+  .num { width: 34px; height: 34px; flex: none; border-radius: 50%; display: grid; place-items: center; font-size: 13.5px; font-weight: 600; background: rgba(255,255,255,.1); font-variant-numeric: tabular-nums; }
+  .num.done { background: var(--good); color: #07210f; }
+  form .choose { margin-top: 10px; min-height: 60px; border-radius: 14px; padding: 8px 16px 8px 10px; }
+  .days { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; padding: 0 20px calc(22px + env(safe-area-inset-bottom)); }
+  .days button { min-height: 48px; padding: 0; border: 0; border-radius: 14px; background: rgba(255,255,255,.1); } .days [aria-pressed=true] { background: #fff; color: #0b0c0e; font-weight: 600; }
+  .btns input { margin-bottom: 4px; } .btns label { margin-top: 0; } .btns .bad { color: #ffb3b8; }
+  .btns img { width: 100%; max-height: 52dvh; object-fit: contain; border-radius: 16px; }
+  .btns { overflow-y: auto; }
+  .pair { display: grid; gap: 10px; } .pair button { min-height: 52px; border-radius: 999px; font-size: 16px; }
+  .slots .win { min-height: 50px; align-items: center; } .slots .none { color: #6d717c; }
+  /* live spin screen */
+  .close { position: fixed; z-index: 6; top: calc(12px + env(safe-area-inset-top)); right: 14px; border: 0; }
+  body.live { background: radial-gradient(120% 90% at 40% 30%, #24272e, #101216 60%, #0b0c0f) fixed; }
+  body.live header, body:not(.live) .close { display: none; } body.busy .close, body.busy .slots { opacity: .35; pointer-events: none; }
+  .stage { padding-top: 22px; }
+  @media (min-width: 900px) and (min-aspect-ratio: 5/4) {
+    body.live main { max-width: 1500px; }
+    .stage { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(340px, 1fr); gap: 0 5vw; align-items: center; min-height: calc(100dvh - 60px); padding: 0 3vw; }
+    .stage .wheelbox { width: min(100%, 82dvh); margin: 0 auto; } .stage #result { text-align: left; min-height: 0; } .stage #result b { font-size: clamp(32px, 3.6vw, 60px); }
+    .slots { display: grid; grid-template-columns: 1fr 1fr; gap: 0 24px; }
+  }
   @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
 </style>
 </head>
@@ -150,12 +185,14 @@
     <button class="round" id="refresh" aria-label="Refresh"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-2.6-6.4M21 4v5h-5"/></svg></button>
   </div>
   <nav role="tablist">
-    <button role="tab" data-tab="contest">Contest</button>
+    <button role="tab" data-tab="contest">People</button>
+    <button role="tab" data-tab="questions">Questions</button>
     <button role="tab" data-tab="wheel">Wheel</button>
     <button role="tab" data-tab="comments">Comments</button>
     <button role="tab" data-tab="followers">Followers</button>
   </nav>
 </div></header>
+<button class="round glass close" data-tab="wheel" aria-label="Close the live screen"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
 <main class="wrap" id="main"></main>
 <div id="toast" role="status"></div>
 <dialog id="sheet"></dialog>
@@ -170,10 +207,15 @@ const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
 const marked = (s) => esc(s).replace(/(^|[^\w.])(@[A-Za-z0-9._]+)/g, '$1<span class="at">$2</span>');
 const profile = (u) => u ? `<a href="https://www.instagram.com/${encodeURIComponent(u)}/" target="_blank" rel="noopener">@${esc(u)}</a>` : "Name hidden by Instagram";
 
-const TABS = ["contest", "wheel", "comments", "followers"];
+// Captions carry emoji; the app does not.
+const plainTitle = (s) => String(s || "").replace(/\p{Extended_Pictographic}\uFE0F|[\p{Emoji_Presentation}\p{Emoji_Modifier}\uFE0F\u200D]/gu, "").replace(/\s+/g, " ").trim() || "Instagram reel";
+const svg = (d) => `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+const ICON = { true: svg("M4 12.5l5.5 5.5L20 7"), false: svg("M6 6l12 12M18 6L6 18"), null: svg("M6 12h12") };
+
+const TABS = ["contest", "questions", "wheel", "live", "comments", "followers"];
 let tab = TABS.includes(location.hash.slice(1)) ? location.hash.slice(1) : "contest";
 let pin = localStorage.getItem("contest-pin") || "";
-let data = null, filter = "in", error = "", search = "", busy = false;
+let data = null, filter = "", who = "", error = "", search = "", busy = false;
 const open = new Set(); // which cards stay open after a refresh
 
 function toast(m) { $("#toast").textContent = m; clearTimeout(toast.t); toast.t = setTimeout(() => ($("#toast").textContent = ""), 2600); }
@@ -189,7 +231,7 @@ async function load(fresh) {
   if (!pin) return render();
   busy = true; $("#refresh").classList.add("spin");
   if (!data) render();
-  try { data = await api(null, fresh); error = ""; }
+  try { data = await api(null, fresh); error = data.stale ? "Instagram did not answer. This is the last saved copy." : ""; }
   catch (e) {
     error = e.message;
     if (e.auth) { pin = ""; data = null; localStorage.removeItem("contest-pin"); }
@@ -197,8 +239,11 @@ async function load(fresh) {
   busy = false; $("#refresh").classList.remove("spin");
   render();
 }
-async function change(body, msg) {
-  try { await api(body); await load(); toast(msg); } catch (e) { toast(e.message); }
+let line = Promise.resolve(); // one change at a time, so quick taps never overwrite each other
+function change(body, msg) {
+  return (line = line.then(async () => {
+    try { data = await api(body); render(); toast(msg); return true; } catch (e) { toast(e.message); }
+  }));
 }
 
 // ---------- screens ----------
@@ -206,6 +251,7 @@ function render() {
   if (spinning) return; // never redraw the page in the middle of a spin
   document.querySelectorAll("nav button").forEach((b) => b.setAttribute("aria-selected", b.dataset.tab === tab));
   $("nav").hidden = !pin;
+  document.body.classList.toggle("live", Boolean(pin && data) && tab === "live");
   const m = $("#main");
   const err = error ? `<div class="note err">${esc(error)}</div>` : "";
   if (!pin) {
@@ -218,113 +264,125 @@ function render() {
   if (!data) { m.innerHTML = err || `<p class="muted">Loading comments from Instagram…</p>`; return; }
   $("#sub").textContent = `@${data.me} · Updated ${when(data.updatedAt)}`;
   const names = data.namesMissing ? `<div class="note"><b>Instagram is hiding who commented.</b> The Meta token needs the instagram_manage_comments permission. Until then nobody can be entered.</div>` : "";
-  m.innerHTML = err + names + { contest, wheel, comments, followers }[tab]();
-  if (tab === "wheel") showWheel();
+  m.innerHTML = err + names + { contest, questions, wheel, live, comments, followers }[tab]();
+  if (tab === "wheel" || tab === "live") showWheel(tab === "live" ? data.final : data.wheel);
 }
 
+const of = (...s) => data.entries.filter((e) => s.includes(e.status));
+const checks = () => data.entries.filter((e) => e.check && e.mentions >= data.rules.minMentions && e.status !== "DISQUALIFIED");
+const pic = (p) => p?.thumb ? `<img class="th" src="${esc(p.thumb)}" alt="" loading="lazy">` : '<span class="th"></span>';
+const FILTERS = () => ({
+  active: ["Active", of("ACTIVE")], mid: data.started ? ["Blank", of("BLANK")] : ["Joined", of("JOINED")],
+  few: ["Need mentions", of("NEEDS MORE MENTIONS")], out: ["Disqualified", of("DISQUALIFIED")], check: ["Answers to check", checks()],
+});
+
 function contest() {
-  const count = (s) => data.entries.filter((e) => e.status === s).length;
-  const F = [["in", "On wheel"], ["check", "To check"], ["incomplete", "Incomplete"], ["out", "Out"]];
-  const shown = data.entries.filter((e) => e.status === filter);
-  const empty = { in: "Nobody is on the wheel yet.", check: "Nothing to check.", incomplete: "Nobody with too few mentions.", out: "Nobody is out." }[filter];
-  return `<div class="nums">${F.map(([s, l]) => `<button data-filter="${s}" aria-pressed="${s === filter}"><b>${count(s)}</b>${l}</button>`).join("")}</div>
-    <div class="actions"><button class="main" id="copy">Copy link for Claude</button></div>
-    <p class="muted">Give this link to Claude to build the wheel. Anyone with the link can see the entries and answers, so keep it private.</p>
-    <h2>${F.find((f) => f[0] === filter)[1]}${filter === "in" && data.totalSpace ? ` · ${data.totalSpace} total space` : ""}</h2>
-    ${shown.map(person).join("") || `<p class="muted">${empty}</p>`}
-    <h2>Contest reels</h2>
-    ${reels()}`;
+  const F = FILTERS(), post = data.posts.find((p) => p.id === data.announcement), n = checks().reduce((a, e) => a + e.check, 0);
+  return `<div class="set glass">
+      <button role="switch" id="started" aria-checked="${data.started}"><span class="g2"><b>Questions started</b><small>${data.started ? "Names stay blank until everything is done" : "Turn on after the first question reel is out"}</small></span><span class="switch"></span></button>
+      <button class="more" data-choose="announcement">${pic(post)}<span class="g2"><b>Announcement reel</b><small>${post ? esc(plainTitle(post.title)) : "Not chosen yet"}</small></span></button></div>
+    <div class="nums glass">${["active", "mid", "few", "out"].map((k) => `<button data-filter="${k}" aria-pressed="${k === filter}"><b>${F[k][1].length}</b>${F[k][0]}</button>`).join("")}</div>
+    ${n ? `<button class="warnbtn glass" data-filter="check" aria-pressed="${filter === "check"}">${plural(n, "answer")} did not match. Check by hand</button>` : ""}
+    <div class="find"><input type="search" id="who" placeholder="Search a username" aria-label="Search people" value="${esc(who)}"><button id="add">Add person</button></div>
+    <div id="list">${peopleList()}</div>
+    <h2>Link for Claude</h2>
+    <p class="muted">The people list, without questions or answers. Keep the link private.</p>
+    <div class="actions"><button id="copy">Copy link</button></div>`;
+}
+function peopleList() {
+  const q = who.toLowerCase().replace(/^@/, ""), F = FILTERS();
+  const list = (filter ? F[filter][1] : data.entries).filter((e) => e.user.includes(q));
+  return list.map(person).join("") || `<p class="muted">${data.entries.length ? "Nobody here." : "Nobody has commented on the announcement reel yet."}</p>`;
 }
 
 function person(e) {
-  const id = "p:" + e.user;
-  const space = e.status === "in" ? `${e.space}<small>${(e.share * 100).toFixed(1)}%</small>` : e.space ? `${e.space}<small>space</small>` : "";
+  const id = "p:" + e.user, mark = (v, l) => `<span class="${v === true ? "yes" : v === false ? "no" : ""}" style="display:inline">${ICON[v]}${l}</span>`;
   return `<details data-id="${esc(id)}" ${open.has(id) ? "open" : ""}><summary><span class="g"><b>@${esc(e.user)}</b>
-    <span class="${e.status}">${esc(e.reason || plural(e.reels.filter((r) => r.space).length, "correct answer"))}</span></span><span class="n">${space}</span></summary>
-    <div class="body">${e.reels.map((r) => {
-      const reel = data.reels.find((x) => x.id === r.reel);
-      const b = (v, l) => `<button data-op="verdict" data-reel="${r.reel}" data-user="${esc(e.user)}" data-value="${v}" aria-pressed="${r.answer === v}">${l}</button>`;
-      return `<div class="c"><div class="muted">${esc(reel.question || reel.title)}</div>
-        ${r.comments.map((c) => `<div>${marked(c.text)}<time>${when(c.at)}</time></div>`).join("")}
-        <div class="muted">${plural(r.mentions.length, "friend")} mentioned${r.enough ? "" : ` (needs ${data.rules.minMentions})`}${reel.answers ? ` · Answer: ${esc(reel.answers)}` : ""}</div>
-        <div class="judge">${b("correct", "Correct")}${b("wrong", "Wrong")}${r.judgedByYou ? b("auto", "Undo") : ""}</div></div>`;
-    }).join("")}
-    <div class="judge" style="padding-top:10px">
-      ${[[true, "Follows"], [false, "Doesn't follow"]].map(([v, l]) => `<button data-op="follow" data-user="${esc(e.user)}" data-value="${v}" aria-pressed="${e.follows === v}">${l}</button>`).join("")}
-      <a class="btn" style="min-height:38px;padding:6px 11px;font-size:13px" href="https://www.instagram.com/${encodeURIComponent(e.user)}/" target="_blank" rel="noopener">Open profile</a>
-      <button data-op="out" data-user="${esc(e.user)}" data-value="${e.reason === "Removed by you" ? "" : "1"}">${e.reason === "Removed by you" ? "Put back" : "Remove"}</button>
-    </div></div></details>`;
+    <span>${plural(e.mentions, "mention")} · ${e.correct}/${data.rules.questions} · ${mark(e.follow, "Follow")} ${mark(e.like, "Like")}</span></span><span class="st ${e.status.split(" ")[0]}">${e.status}</span></summary>
+    <div class="body">${open.has(id) ? personBody(e) : ""}</div></details>`;
+}
+function personBody(e) {
+  const u = esc(e.user), out = data.questions.filter((q) => q.out), hidden = data.rules.questions - out.length;
+  const ask = (op, v, title, note) => `<div class="line"><span>${title}<small>${note}</small></span><div class="seg glass">${[[true, "Yes"], [false, "No"]].map(([x, l]) => `<button data-op="${op}" data-user="${u}" data-value="${x}" aria-pressed="${v === x}">${l}</button>`).join("")}</div></div>`;
+  const missing = e.missing.filter((n) => data.questions[n - 1].out);
+  return ask("follow", e.follow, "Follows", e.follow === null ? "Not checked yet" : "@" + esc(data.me)) + ask("like", e.like, "Liked the reel", e.like === null ? "Not checked yet" : "Announcement reel") +
+    `<div class="line"><span>${plural(e.mentions, "valid mention")}<small>${e.byHand ? `Set by you. Instagram count: ${e.counted}` : "Counted from Instagram"}${e.over ? `. ${e.over} over the 5 per comment limit` : ""}</small></span><button data-mentions="${u}">Change</button></div>
+    ${e.friends.length ? `<p class="muted">${e.friends.map((f) => "@" + esc(f)).join(" ")}</p>` : ""}
+    <div class="line"><span>${e.correct} of ${data.rules.questions} correct<small>${missing.length ? "Missing: " + missing.join(", ") : out.length ? "Nothing missing so far" : "No question reel linked yet"}${hidden && out.length ? `. ${plural(hidden, "question")} not out yet` : ""}</small></span></div>
+    ${out.map((q) => { const r = e.answers[q.n - 1]; return `<div class="c"><b>Question ${q.n}</b> <span class="tag ${{ correct: "in", wrong: "out", check: "check" }[r.result] || ""}">${{ correct: "Correct", wrong: "Wrong", check: q.answers ? "Did not match" : "Correct answer not filled in", none: "No comment" }[r.result]}${r.byHand ? ", set by you" : ""}</span>
+      ${r.said.map((c) => `<div>${marked(c.text)}<time>${when(c.at)}</time></div>`).join("")}
+      <div class="judge">${[["correct", "Correct"], ["wrong", "Wrong"]].map(([v, l]) => `<button data-op="mark" data-n="${q.n}" data-user="${u}" data-value="${v}" aria-pressed="${r.result === v}">${l}</button>`).join("")}${r.byHand ? `<button data-op="mark" data-n="${q.n}" data-user="${u}" data-value="">Undo</button>` : ""}</div></div>`; }).join("")}
+    <div class="judge" style="padding-top:12px"><a class="btn" style="min-height:38px;padding:6px 11px;font-size:13px" href="https://www.instagram.com/${encodeURIComponent(e.user)}/" target="_blank" rel="noopener">Open profile</a>
+      ${e.status === "DISQUALIFIED" ? `<button data-op="out" data-user="${u}" data-value="">Put back</button>` : `<button data-dq="${u}">Disqualify</button>`}
+      ${e.added ? `<button data-op="unadd" data-user="${u}">Remove manual entry</button>` : ""}</div>`;
+}
+
+// ---------- questions, admin only ----------
+function questions() {
+  const done = data.questions.filter((q) => q.out).length;
+  return `<p class="muted">${done} of ${data.rules.questions} question reels linked. Only you can see this list.</p>` + data.questions.map((q) => {
+    const id = "q:" + q.n, post = data.posts.find((p) => p.id === q.reel);
+    const sub = [q.day && q.day + " January", q.reel ? "Reel linked" : "No reel yet", q.answers ? "" : "No answer yet"].filter(Boolean).join(" · ");
+    return `<details data-id="${id}" ${open.has(id) ? "open" : ""}><summary><span class="num ${q.reel && q.answers ? "done" : ""}">${q.n}</span><span class="g"><b>${esc(q.question || "Question " + q.n)}</b><span class="${q.reel && !q.answers ? "check" : ""}">${sub}</span></span></summary>
+      <form class="body" data-form="${q.n}">
+        <button type="button" class="choose glass" data-choose="${q.n}">${pic(post)}<span class="g2"><b>${post ? esc(plainTitle(post.title)) : q.reel ? "Reel not found on Instagram" : "Choose the reel"}</b><small>${post ? when(post.publishedAt) : "Instagram reel"}</small></span></button>
+        <button type="button" class="choose glass" data-day="${q.n}"><span class="g2" style="padding-left:6px"><b>${q.day ? q.day + " January 2027" : "Choose the date"}</b></span></button>
+        <label>Question<input type="text" name="question" value="${esc(q.question)}" autocomplete="off"></label>
+        <label>Correct answer. Separate other spellings with commas<input type="text" name="answers" value="${esc(q.answers)}" autocapitalize="off" autocomplete="off"></label>
+        <div class="actions"><button class="main">Save</button>${q.url ? `<a class="btn" href="${esc(q.url)}" target="_blank" rel="noopener">Open reel</a>` : ""}</div>
+      </form></details>`;
+  }).join("");
+}
+// Saves one question, with whatever is typed in its form right now.
+function saveQuestion(n, extra, msg = "Saved") {
+  const q = data.questions[n - 1], f = document.querySelector(`[data-form="${n}"]`);
+  return change({ op: "question", n, reel: q.reel, day: q.day, question: f?.question.value ?? q.question, answers: f?.answers.value ?? q.answers, announcement: data.announcement, ...extra }, msg);
 }
 
 const thumb = (p) => p.thumb ? `<img src="${esc(p.thumb)}" alt="" loading="lazy">` : `<span class="noimg"></span>`;
 
-function reels() {
-  // Contest reels, plus the latest posts so one can be switched on by hand.
-  const list = data.posts.filter((p, i) => p.contest || i < 5);
-  return `<p class="muted">Every reel posted ${day(data.rules.start)} to ${day(data.rules.end)} is included by itself. Fill in the question and answer for each one.</p>` + list.map((p) => {
-    const r = data.reels.find((x) => x.id === p.id), id = "r:" + p.id;
-    const sub = !p.contest ? "Not in the contest" : r.answers ? `Answer: ${esc(r.answers)}` : "Answer not filled in";
-    return `<details data-id="${id}" ${open.has(id) ? "open" : ""}><summary>${thumb(p)}<span class="g"><b>${esc(r?.question || p.title)}</b>
-      <span class="${p.contest && !r.answers ? "check" : ""}">${when(p.publishedAt)} · ${sub}</span></span>${p.contest ? `<span class="n">${r.entered}<small>valid</small></span>` : ""}</summary>
-      <form class="body" data-form="${p.id}">
-        <label class="sw"><input type="checkbox" name="include" ${p.contest ? "checked" : ""}> Part of the contest</label>
-        <label>Question<input type="text" name="question" value="${esc(r?.question)}"></label>
-        <label>Correct answer. Separate other spellings with commas<input type="text" name="answers" value="${esc(r?.answers)}" autocapitalize="off"></label>
-        <div class="actions"><button class="main">Save</button><a class="btn" href="${esc(p.url)}" target="_blank" rel="noopener">Open reel</a></div>
-      </form></details>`;
-  }).join("");
-}
-
 // ---------- wheel ----------
-// Test mode: one reel, space = how many comments the person wrote on it.
-// Contest mode: everyone "on wheel", space = friends mentioned.
-let mode = localStorage.getItem("wheel-mode") || "test", testReel = "", reach = null, spinning = false;
-async function loadReach() {
-  if (reach) return;
-  reach = {};
-  try {
-    const d = await (await fetch("/api/stats?pages=2")).json();
-    for (const r of d.reels || []) if (r.ig) reach[r.ig.url] = r.ig.reach || 0;
-  } catch {}
-  render();
-}
-const reachOf = (p) => reach?.[p.url] || 0;
-function testPosts() { return data.posts.filter((p) => p.comments.length).sort((a, b) => reachOf(b) - reachOf(a)); }
-const winKey = () => "wheel-winners:" + (mode === "test" ? testReel : "contest");
-const winners = () => { try { return JSON.parse(localStorage.getItem(winKey())) || []; } catch { return []; } };
-
-function allSlices() {
-  if (mode === "contest") return data.entries.filter((e) => e.status === "in").map((e) => ({ name: e.user, space: e.space }));
-  const n = {}, own = data.me.toLowerCase();
-  for (const c of data.posts.find((p) => p.id === testReel)?.comments || []) {
-    const u = (c.user || "").toLowerCase();
-    if (u && u !== own) n[u] = (n[u] || 0) + 1;
-  }
-  return Object.entries(n).map(([name, space]) => ({ name, space })).sort((a, b) => b.space - a.space || a.name.localeCompare(b.name));
-}
-const left = () => { const w = winners(); return allSlices().filter((s) => !w.includes(s.name)); };
-const prize = (i) => mode === "test" ? "Test winner" : i < 2 ? "Doomsday 3D ticket + T-shirt" : "Special free gift";
+let spinning = false;
+const ord = (n) => n + (["th", "st", "nd", "rd"][n] || "th");
+const prize = (i) => i < 2 ? "Doomsday 3D ticket, Marvel themed T-shirt and exclusive merchandise" : "Exclusive Marvel themed merchandise";
+const wheelBox = (n) => `<div class="wheelbox"><div class="ring"><canvas id="halo" width="180" height="180"></canvas></div><canvas id="wheel" role="img" aria-label="Prize wheel, ${n} on it"></canvas><div class="dome"></div><div class="hub"><img src="/icon-192.png" alt=""></div>
+      <svg class="pin" id="pin-mark" viewBox="0 0 22 44" aria-hidden="true"><defs><linearGradient id="drop" x1="0" y1="0" x2=".5" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".55" stop-color="#fff" stop-opacity=".62"/><stop offset="1" stop-color="#fff" stop-opacity=".95"/></linearGradient></defs><path d="M11 43C10.1 43 9.6 42.2 9.3 41.2L2.8 14A8.7 8.7 0 1 1 19.2 14L12.7 41.2C12.4 42.2 11.9 43 11 43Z" fill="url(#drop)" stroke="#fff" stroke-opacity=".9" stroke-width=".8"/><ellipse cx="9" cy="7" rx="3.6" ry="2.4" fill="#fff" opacity=".85"/></svg></div>`;
+const people = (n) => n === 1 ? "1 person" : n + " people";
+const stageText = () => data.started ? `${of("ACTIVE").length} active, ${of("BLANK").length} blank` : "Joined. Winners come on 31 January";
 
 function wheel() {
-  if (!reach) loadReach();
-  const posts = testPosts();
-  if (reach && Object.keys(reach).length && !testReel) testReel = posts[0]?.id || "";
-  if (!testReel && reach) testReel = posts[0]?.id || "";
-  const slices = left(), w = winners(), total = slices.reduce((a, s) => a + s.space, 0), max = data.rules.winners;
-  const unit = mode === "test" ? "comment" : "friend";
-  const full = w.length >= max;
-  const post = posts.find((p) => p.id === testReel);
-  const pic = (p) => p.thumb ? `<img class="th" src="${esc(p.thumb)}" alt="">` : '<span class="th"></span>';
-  return `<div class="seg glass"><button data-mode="test" aria-pressed="${mode === "test"}">Test</button><button data-mode="contest" aria-pressed="${mode === "contest"}">Real contest</button></div>
-    ${mode === "test" ? (post ? `<button class="choose glass" id="choose" aria-haspopup="dialog">${pic(post)}<span class="g2"><b>${esc(post.title)}</b><small>${reelInfo(post)}</small></span></button>` : "") + `<p class="muted">More comments = more space. Your own replies don't count.</p>` : `<p class="muted">Only people marked "On wheel" are here. More friends mentioned = more space.</p>`}
-    <div class="wheelbox"><div class="ring"><canvas id="halo" width="180" height="180"></canvas></div><canvas id="wheel" role="img" aria-label="Prize wheel, ${slices.length} on it"></canvas><div class="dome"></div><div class="hub"><img src="/icon-192.png" alt=""></div>
-      <svg class="pin" id="pin-mark" viewBox="0 0 22 44" aria-hidden="true"><defs><linearGradient id="drop" x1="0" y1="0" x2=".5" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".55" stop-color="#fff" stop-opacity=".62"/><stop offset="1" stop-color="#fff" stop-opacity=".95"/></linearGradient></defs><path d="M11 43C10.1 43 9.6 42.2 9.3 41.2L2.8 14A8.7 8.7 0 1 1 19.2 14L12.7 41.2C12.4 42.2 11.9 43 11 43Z" fill="url(#drop)" stroke="#fff" stroke-opacity=".9" stroke-width=".8"/><ellipse cx="9" cy="7" rx="3.6" ry="2.4" fill="#fff" opacity=".85"/></svg></div>
-    <div id="result" role="status"><span class="muted">${slices.length ? slices.length + (slices.length === 1 ? " person" : " people") + " on the wheel" : "&nbsp;"}</span><b>${full ? "All winners picked" : slices.length ? "Winner " + (w.length + 1) : reach ? "Nobody on the wheel yet" : "Loading…"}</b><span class="muted">${full || !slices.length ? "" : prize(w.length)}</span></div>
-    <button id="spin" ${slices.length && !full ? "" : "disabled"}>Spin</button>
-    <div class="rest">${w.length ? `<h2>Winners</h2>${w.map((u, i) => `<div class="win"><span>${i + 1}</span><span>${profile(u)}<small>${prize(i)}</small></span></div>`).join("")}<div class="actions"><button id="again" class="glass">Start over</button></div>` : ""}
-    ${slices.length ? `<h2>On the wheel · ${slices.length}</h2>${slices.map((s) => `<div class="fol">${profile(s.name)}<span>${plural(s.space, unit)} · ${((s.space / total) * 100).toFixed(1)}%</span></div>`).join("")}` : ""}</div>`;
+  const on = data.entries.filter((e) => e.space), total = on.reduce((a, e) => a + e.space, 0);
+  return `${wheelBox(on.length)}
+    <div id="result" role="status"><b>${on.length ? people(on.length) : "Nobody on the wheel yet"}</b><span class="muted">${on.length ? stageText() : "People join with 3 or more mentions"}</span></div>
+    <div class="pair"><button class="main" data-tab="live">Live spin screen</button><button class="glass" id="picture" ${on.length ? "" : "disabled"}>Status picture</button></div>
+    ${on.length ? `<h2>On the wheel</h2>${on.map((e) => `<div class="fol">${profile(e.user)}<span>${e.status === "BLANK" ? "Blank · " : ""}${plural(e.space, "mention")} · ${((e.space / total) * 100).toFixed(1)}%</span></div>`).join("")}` : ""}`;
 }
-const reelInfo = (p) => (reachOf(p) ? reachOf(p).toLocaleString("en-IN") + " reach · " : "") + plural(p.comments.length, "comment");
+
+function live() {
+  const w = data.winners, max = data.rules.winners, n = data.final.length, full = w.length >= max;
+  const [top, big, sub] = full ? ["", "All 10 winners picked", ""] : !data.spinOpen ? ["Final spin", "31 January", `${n ? people(n) : "Nobody"} ACTIVE so far`]
+    : n ? [people(n) + " on the wheel", ord(w.length + 1) + " winner", prize(w.length)] : ["", "No ACTIVE people left", ""];
+  return `<div class="stage">${wheelBox(n)}<div>
+    <div id="result" role="status"><span class="muted">${top}</span><b>${big}</b><span class="muted">${sub}</span></div>
+    <button id="spin" ${n && !full && data.spinOpen ? "" : "disabled"}>${data.spinOpen ? "Spin" : "Opens on 31 January"}</button>
+    <h2>Winners</h2><div class="slots" id="slots">${slots()}</div>
+    ${w.length ? `<div class="actions"><button id="again" class="glass">Start over</button></div>` : ""}</div></div>`;
+}
+const slots = () => Array.from({ length: data.rules.winners }, (_, i) => { const w = data.winners[i];
+  return `<div class="win"><span class="muted">${i + 1}</span><span>${w ? profile(w.user) + `<small>${prize(i)}</small>` : `<span class="none">${i < 2 ? "3D ticket, T-shirt, merchandise" : "Merchandise"}</span>`}</span></div>`; }).join("");
+
+let picture = null;
+async function makePicture() {
+  const n = data.wheel.length;
+  toast("Making the picture…");
+  const blob = await statusPicture({ slices: data.wheel, title: "PMRisHERE Marvel Contest", date: "Wheel status, " + new Date().toLocaleDateString("en-GB", { timeZone: "Asia/Dhaka", day: "numeric", month: "long", year: "numeric" }),
+    big: people(n) + " on the wheel", small: data.started ? `${stageText()}. Your name shows again when everything is done.` : "Mention more friends to get a bigger space.", foot: "Live spin on 31 January 2027. Instagram @" + data.me });
+  if (picture) URL.revokeObjectURL(picture.url);
+  picture = { url: URL.createObjectURL(blob), file: new File([blob], "wheel-status.png", { type: "image/png" }) };
+  $("#toast").textContent = "";
+  const canShare = navigator.canShare?.({ files: [picture.file] });
+  sheet(`<div class="head"><b>Status picture</b><span>For the WhatsApp community</span></div><div class="btns"><img src="${picture.url}" alt="Wheel status picture">${canShare ? '<button class="main" id="share">Share</button>' : ""}<button id="save" class="${canShare ? "" : "main"}">Save picture</button></div>`);
+}
 
 function sheet(html) {
   const s = $("#sheet");
@@ -332,9 +390,21 @@ function sheet(html) {
   s.showModal();
   s.querySelector("[aria-pressed=true]")?.scrollIntoView({ block: "center" });
 }
-function chooseReel() {
-  sheet(`<div class="head"><b>Choose a reel</b><span>Highest reach first</span></div><div class="opts">${testPosts().map((p) =>
-    `<button data-pick="${p.id}" aria-pressed="${p.id === testReel}">${p.thumb ? `<img class="th" src="${esc(p.thumb)}" alt="" loading="lazy">` : '<span class="th"></span>'}<span class="g2"><b>${esc(p.title)}</b><small>${reelInfo(p)}</small></span><svg class="tick" viewBox="0 0 24 24"><circle cx="12" cy="12" r="12" fill="#fff"/><path d="M7 12.4l3.3 3.3L17 9" fill="none" stroke="#14161a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`).join("")}</div>`);
+const TICK = '<svg class="tick" viewBox="0 0 24 24"><circle cx="12" cy="12" r="12" fill="#fff"/><path d="M7 12.4l3.3 3.3L17 9" fill="none" stroke="#14161a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+function chooseReel(target) {
+  const isAnn = target === "announcement", now = isAnn ? data.announcement : data.questions[target - 1].reel;
+  const used = (p) => p.id === data.announcement ? "Announcement reel" : (data.questions.find((q) => q.reel === p.id) || {}).n;
+  const list = data.posts.filter((p) => Date.parse(p.publishedAt) >= Date.parse(data.rules.start + "T00:00:00+06:00") && (p.id === now || !used(p)));
+  sheet(`<div class="head"><b>${isAnn ? "Announcement reel" : "Reel for question " + target}</b><span>Instagram reels posted since 1 January</span></div><div class="opts">${list.map((p) =>
+    `<button data-pick="${p.id}" data-for="${target}" aria-pressed="${p.id === now}">${pic(p)}<span class="g2"><b>${esc(plainTitle(p.title))}</b><small>${when(p.publishedAt)} · ${plural(p.comments.length, "comment")}</small></span>${TICK}</button>`).join("") || '<p class="muted" style="padding:4px 12px 16px">No free reel yet. Post it on Instagram, then refresh.</p>'}
+    ${!isAnn && now ? `<button data-pick="" data-for="${target}"><span class="g2">Remove this link</span></button>` : ""}</div>`);
+}
+function chooseDay(n) {
+  sheet(`<div class="head"><b>January 2027</b><span>Date of question ${n}</span></div><div class="days">${Array.from({ length: 30 }, (_, i) => `<button data-setday="${i + 1}" data-for="${n}" aria-pressed="${data.questions[n - 1].day === i + 1}">${i + 1}</button>`).join("")}</div>`);
+}
+function askMentions(user) {
+  const e = data.entries.find((x) => x.user === user);
+  sheet(`<div class="head"><b>Valid mentions</b><span>@${esc(user)}. Instagram count: ${e.counted}</span></div><form class="btns" data-sheet="mentions" data-user="${esc(user)}"><input type="text" inputmode="numeric" pattern="[0-9]{1,4}" name="value" aria-label="Valid mentions" value="${e.mentions}" required><button class="main">Save</button>${e.byHand ? '<button type="button" id="auto">Use the Instagram count</button>' : ""}</form>`);
 }
 
 let turn = 0, shown = null; // shown: what is painted now, to repaint it sharp after a resize
@@ -344,7 +414,7 @@ function paint(slices, win, lit) {
   h.clearRect(0, 0, 180, 180); h.drawImage(c, 0, 0, 180, 180);
 }
 function redraw() { const c = $("#wheel"); if (c && shown && !spinning) paint(shown.slices, shown.win, 1); }
-function showWheel() { turn = 0; shown = { slices: left(), win: -1 }; redraw(); }
+function showWheel(slices) { turn = 0; shown = { slices, win: -1 }; redraw(); }
 
 // Runs step(0..1) every frame. Still finishes if the screen goes off midway.
 function animate(ms, step) {
@@ -361,15 +431,23 @@ function animate(ms, step) {
   });
 }
 
+// The server picks and saves the winner first. The wheel then turns to that result.
 async function spin() {
-  const slices = left(), c = $("#wheel"), halo = $("#halo"), pinMark = $("#pin-mark"), out = $("#result");
-  if (spinning || !slices.length) return;
+  const c = $("#wheel"), halo = $("#halo"), pinMark = $("#pin-mark"), out = $("#result");
+  if (spinning) return;
   spinning = true; document.body.classList.add("busy");
+  const stop = () => { spinning = false; document.body.classList.remove("busy"); };
+  await line;
+  let next;
+  try { next = await api({ op: "spin", n: data.winners.length }); }
+  catch (e) { stop(); await load(); return toast(e.message); }
+  const { slices, index: i } = next.spin;
+  paint(slices, -1, 0);
   const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const nth = winners().length, i = pickWinner(slices);
+  const nth = data.winners.length;
   const goal = 360 * (calm ? 1 : 9) - sliceAngle(slices, i, 0.12 + Math.random() * 0.76);
   const [top, name, sub] = out.children;
-  out.className = "live"; top.textContent = "Winner " + (nth + 1); sub.innerHTML = "&nbsp;";
+  out.className = "live"; top.textContent = ord(nth + 1) + " winner"; sub.innerHTML = "&nbsp;";
   let was = -1, bend = 0;
   await animate(calm ? 600 : 9000, (t) => {
     turn = goal * spinEase(t);
@@ -380,13 +458,13 @@ async function spin() {
     pinMark.style.transform = `rotate(${bend.toFixed(2)}deg)`;
   });
   pinMark.style.transform = "";
-  localStorage.setItem(winKey(), JSON.stringify([...winners(), slices[i].name]));
+  data = next; $("#slots").innerHTML = slots();
   name.textContent = "@" + slices[i].name; sub.textContent = prize(nth); out.className = "won";
   await animate(calm ? 1 : 650, (t) => paint(slices, i, 1 - Math.pow(1 - t, 3)));
   // Stays like this until the next step, so everyone can see who won.
   shown = { slices, win: i };
   $("#spin").textContent = "Continue"; $("#spin").dataset.next = "1";
-  document.body.classList.remove("busy"); spinning = false; redraw();
+  stop(); redraw();
 }
 
 function comments() {
@@ -397,7 +475,7 @@ function comments() {
     <p class="muted">${plural(posts.reduce((a, p) => a + p.hits.length, 0), "comment")} on ${plural(posts.length, "reel")}, replies included</p>
     ${posts.map((p) => {
       const id = "c:" + p.id;
-      return `<details data-id="${id}" ${q || open.has(id) ? "open" : ""}><summary>${thumb(p)}<span class="g"><b>${esc(p.title)}</b><span>${when(p.publishedAt)}</span></span><span class="n">${p.hits.length}</span></summary>
+      return `<details data-id="${id}" ${q || open.has(id) ? "open" : ""}><summary>${thumb(p)}<span class="g"><b>${esc(plainTitle(p.title))}</b><span>${when(p.publishedAt)}</span></span><span class="n">${p.hits.length}</span></summary>
       <div class="body">${p.hits.map((c) => {
         const mine = (c.user || "").toLowerCase() === own, f = data.follows[(c.user || "").toLowerCase()];
         return `<div class="c ${c.replyTo ? "reply" : ""}"><span class="who">${profile(c.user)}</span>${mine ? '<span class="tag">You</span>' : f === true ? '<span class="tag in">Follows you</span>' : f === false ? '<span class="tag out">Not following</span>' : ""}<time>${when(c.at)}</time><div>${marked(c.text) || '<span class="muted">Sticker or GIF</span>'}</div></div>`;
@@ -472,41 +550,63 @@ document.addEventListener("click", async (e) => {
   if (spinning) return;
   if (b.id === "spin") { if (b.dataset.next) render(); else spin(); }
   else if (b.id === "again") { sheet('<div class="head"><b>Start over?</b><span>This clears the winners picked so far.</span></div><div class="btns"><button class="main" id="clear">Clear winners</button><button id="cancel">Keep them</button></div>'); }
-  else if (b.id === "clear") { localStorage.removeItem(winKey()); $("#sheet").close(); render(); }
+  else if (b.id === "clear") { $("#sheet").close(); change({ op: "clearWinners" }, "Winners cleared"); }
   else if (b.id === "cancel") $("#sheet").close();
-  else if (b.id === "choose") chooseReel();
-  else if (b.dataset.pick) { testReel = b.dataset.pick; $("#sheet").close(); render(); }
-  else if (b.dataset.mode) { mode = b.dataset.mode; localStorage.setItem("wheel-mode", mode); render(); }
+  else if (b.id === "started") change({ op: "started", value: !data.started }, data.started ? "Names are showing" : "Questions started");
+  else if (b.id === "add") sheet('<div class="head"><b>Add a person</b><span>For someone Instagram did not show</span></div><form class="btns" data-sheet="add"><label>Instagram username<input type="text" name="user" autocapitalize="off" autocomplete="off" spellcheck="false" required></label><label>Valid mentions<input type="text" inputmode="numeric" pattern="[0-9]{1,4}" name="value" required></label><button class="main">Add</button></form>');
+  else if (b.id === "auto") { $("#sheet").close(); change({ op: "mentions", user: b.form.dataset.user, value: null }, "Saved"); }
+  else if (b.id === "picture") makePicture().catch(() => toast("The picture could not be made. Try again."));
+  else if (b.id === "share") navigator.share({ files: [picture.file] }).catch(() => {});
+  else if (b.id === "save") { const l = document.createElement("a"); l.href = picture.url; l.download = "wheel-status.png"; l.click(); }
+  else if (b.dataset.choose) chooseReel(b.dataset.choose);
+  else if (b.dataset.day) chooseDay(+b.dataset.day);
+  else if (b.dataset.mentions) askMentions(b.dataset.mentions);
+  else if (b.dataset.dq) sheet(`<div class="head"><b>Disqualify @${esc(b.dataset.dq)}?</b><span>They leave the wheel. You can put them back any time.</span></div><div class="btns"><button class="bad" data-op="out" data-user="${esc(b.dataset.dq)}" data-value="1">Disqualify</button><button id="cancel">Cancel</button></div>`);
+  else if (b.dataset.for) {
+    const target = b.dataset.for, id = b.dataset.pick;
+    $("#sheet").close();
+    if (b.dataset.setday) saveQuestion(+target, { day: +b.dataset.setday });
+    else if (target === "announcement") change({ op: "announcement", reel: id }, "Saved");
+    else { // the reel's own date fills in an empty date
+      const p = data.posts.find((x) => x.id === id), d = p && new Date(Date.parse(p.publishedAt) + 216e5).getUTCDate();
+      saveQuestion(+target, { reel: id || null, ...(d <= 30 && !data.questions[target - 1].day && { day: d }) });
+    }
+  }
   else if (b.dataset.tab) { tab = b.dataset.tab; history.replaceState(null, "", "#" + tab); render(); scrollTo(0, 0); }
-  else if (b.dataset.filter) { filter = b.dataset.filter; render(); }
+  else if (b.dataset.filter) { filter = filter === b.dataset.filter ? "" : b.dataset.filter; render(); }
   else if (b.id === "refresh") load(true);
   else if (b.id === "pick") $("#file").click();
   else if (b.id === "copy") {
     const link = location.origin + data.claudePath;
     try { await navigator.clipboard.writeText(link); toast("Link copied"); } catch { sheet(`<div class="head"><b>Copy this link</b></div><div class="btns"><input type="text" readonly value="${esc(link)}" onfocus="this.select()"></div>`); }
   } else if (b.dataset.op) {
-    const { op, reel, user } = b.dataset;
-    let value = b.dataset.value;
-    if (op === "follow") value = b.getAttribute("aria-pressed") === "true" ? null : value === "true";
+    const { op, user, n, value: v } = b.dataset;
+    const value = op === "mark" ? v : op === "out" ? v === "1" : b.getAttribute("aria-pressed") === "true" ? null : v === "true";
+    if ($("#sheet").open) $("#sheet").close();
     b.disabled = true;
-    change({ op, reel, user, value }, "Saved");
+    change({ op, user, value, ...(n && { n: +n }) }, "Saved").then(() => (b.disabled = false));
   }
 });
 document.addEventListener("toggle", (e) => {
   const id = e.target.dataset?.id;
-  if (id && !(search && id.startsWith("c:"))) e.target.open ? open.add(id) : open.delete(id);
+  if (id && !(search && id.startsWith("c:"))) {
+    e.target.open ? open.add(id) : open.delete(id);
+    const body = $(".body", e.target); // a person's details are drawn only when opened
+    if (e.target.open && id.startsWith("p:") && !body.innerHTML) body.innerHTML = personBody(data.entries.find((x) => "p:" + x.user === id));
+  }
 }, true);
 document.addEventListener("submit", (e) => {
   e.preventDefault();
   const f = e.target;
   if (f.id === "login") { pin = $("#pin").value.trim(); localStorage.setItem("contest-pin", pin); error = ""; load(); }
-  else if (f.dataset.form) {
-    const post = data.posts.find((p) => p.id === f.dataset.form);
-    change({ op: "reel", reel: post.id, question: f.question.value, answers: f.answers.value,
-      ...(f.include.checked !== post.contest && { include: f.include.checked }) }, "Saved");
+  else if (f.dataset.form) saveQuestion(+f.dataset.form);
+  else if (f.dataset.sheet) {
+    $("#sheet").close();
+    change({ op: f.dataset.sheet, user: f.dataset.user || f.user.value, value: Number(f.value.value) }, "Saved");
   }
 });
 document.addEventListener("input", (e) => {
+  if (e.target.id === "who") { who = e.target.value; $("#list").innerHTML = peopleList(); return; }
   if (e.target.id !== "q") return;
   search = e.target.value; const at = e.target.selectionStart; render();
   const q = $("#q"); q.focus(); q.setSelectionRange(at, at);

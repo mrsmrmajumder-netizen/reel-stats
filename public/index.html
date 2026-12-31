@@ -160,6 +160,7 @@ const fmtShort = new Intl.NumberFormat("en", { notation: "compact", maximumFract
 const fmtFull = new Intl.NumberFormat("en-IN");
 const n = (v) => (v === null || v === undefined ? "—" : fmtShort.format(v));
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const plainTitle = (s) => String(s || "").replace(/\p{Extended_Pictographic}\uFE0F|[\p{Emoji_Presentation}\p{Emoji_Modifier}\uFE0F\u200D]/gu, "").replace(/\s+/g, " ").trim();
 
 // Views from the previous load, to show "+N" growth since you last looked.
 let prevViews = {};
@@ -269,14 +270,14 @@ function render() {
     const covers = [r.ig?.thumb, r.thumb, r.fb?.thumb].filter(Boolean);
     const cover = covers.length
       ? `<img src="${esc(covers[0])}" data-alt="${esc(covers.slice(1).join(" "))}" alt="" loading="lazy" onerror="const a=(this.dataset.alt||'').split(' ').filter(Boolean);if(a.length){this.src=a.shift();this.dataset.alt=a.join(' ')}else{this.remove()}">`
-      : `<div class="ph">${esc(r.title)}</div>`;
+      : `<div class="ph">${esc(plainTitle(r.title))}</div>`;
     return `<article class="reel" style="--i:${Math.min(i, 12)}">
       <div class="cover" role="button" tabindex="0" aria-label="Choose where to open">
         ${cover}<span class="date">${ago(r.publishedAt)}</span>
         <span class="sum">${ICON_EYE.replace('class="ic"', 'class="ic" style="width:12px;height:12px;vertical-align:-2px;opacity:1"')} ${n(total(r, "views"))} total views</span>
         ${picker(r)}
       </div>
-      <div class="title">${esc(r.title)}</div>
+      <div class="title">${esc(plainTitle(r.title))}</div>
       <div class="rows">${PLAT.map((p) => row(r, p, d.platforms?.[p.id])).join("")}</div>
     </article>`;
   }).join("");
