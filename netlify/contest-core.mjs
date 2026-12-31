@@ -132,9 +132,9 @@ export function buildContest(posts, state, me) {
 }
 
 // One space per person, in the order they joined, so the wheel does not jump around.
-export function wheelSlices(entries) {
+export function wheelSlices(entries, showBlank = false) {
   return entries.filter((e) => e.space).sort((a, b) => Date.parse(a.joined || 0) - Date.parse(b.joined || 0) || a.user.localeCompare(b.user))
-    .map((e) => ({ name: e.status === "BLANK" ? "" : e.user, space: e.space }));
+    .map((e) => ({ name: e.status === "BLANK" && !showBlank ? "" : e.user, space: e.space }));
 }
 // The final spin: ACTIVE people who have not won yet.
 export function finalSlices(entries, winners) {

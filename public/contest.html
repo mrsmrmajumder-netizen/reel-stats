@@ -265,7 +265,7 @@ function render() {
   $("#sub").textContent = `@${data.me} · Updated ${when(data.updatedAt)}`;
   const names = data.namesMissing ? `<div class="note"><b>Instagram is hiding who commented.</b> The Meta token needs the instagram_manage_comments permission. Until then nobody can be entered.</div>` : "";
   m.innerHTML = err + names + { contest, questions, wheel, live, comments, followers }[tab]();
-  if (tab === "wheel" || tab === "live") showWheel(tab === "live" ? data.final : data.wheel);
+  if (tab === "wheel" || tab === "live") showWheel(tab === "live" ? liveSlices() : data.wheel);
 }
 
 const of = (...s) => data.entries.filter((e) => s.includes(e.status));
@@ -358,13 +358,22 @@ function wheel() {
     ${on.length ? `<h2>On the wheel</h2>${on.map((e) => `<div class="fol">${profile(e.user)}<span>${e.status === "BLANK" ? "Blank · " : ""}${plural(e.space, "mention")} · ${((e.space / total) * 100).toFixed(1)}%</span></div>`).join("")}` : ""}`;
 }
 
+// Before 31 January the live screen is a practice wheel with everyone on it. Nothing is saved.
+const liveSlices = () => data.spinOpen ? data.final : data.practice;
+function practicePick() {
+  const slices = data.practice, total = slices.reduce((a, s) => a + s.space, 0), limit = Math.floor(2 ** 32 / total) * total, box = new Uint32Array(1);
+  do crypto.getRandomValues(box); while (box[0] >= limit);
+  let x = box[0] % total;
+  return { spin: { slices, index: slices.findIndex((s) => (x -= s.space) < 0) } };
+}
+
 function live() {
-  const w = data.winners, max = data.rules.winners, n = data.final.length, full = w.length >= max;
-  const [top, big, sub] = full ? ["", "All 10 winners picked", ""] : !data.spinOpen ? ["Final spin", "31 January", `${n ? people(n) : "Nobody"} ACTIVE so far`]
+  const w = data.winners, max = data.rules.winners, n = liveSlices().length, full = w.length >= max;
+  const [top, big, sub] = full ? ["", "All 10 winners picked", ""] : !data.spinOpen ? ["Practice", n ? people(n) : "Nobody on the wheel yet", "Nothing is saved. The final spin is on 31 January"]
     : n ? [people(n) + " on the wheel", ord(w.length + 1) + " winner", prize(w.length)] : ["", "No ACTIVE people left", ""];
   return `<div class="stage">${wheelBox(n)}<div>
     <div id="result" role="status"><span class="muted">${top}</span><b>${big}</b><span class="muted">${sub}</span></div>
-    <button id="spin" ${n && !full && data.spinOpen ? "" : "disabled"}>${data.spinOpen ? "Spin" : "Opens on 31 January"}</button>
+    <button id="spin" ${n && !full ? "" : "disabled"}>${data.spinOpen ? "Spin" : "Practice spin"}</button>
     <h2>Winners</h2><div class="slots" id="slots">${slots()}</div>
     ${w.length ? `<div class="actions"><button id="again" class="glass">Start over</button></div>` : ""}</div></div>`;
 }
@@ -439,7 +448,9 @@ async function spin() {
   const stop = () => { spinning = false; document.body.classList.remove("busy"); };
   await line;
   let next;
-  try { next = await api({ op: "spin", n: data.winners.length }); }
+  const practice = !data.spinOpen;
+  if (practice) next = practicePick();
+  else try { next = await api({ op: "spin", n: data.winners.length }); }
   catch (e) { stop(); await load(); return toast(e.message); }
   const { slices, index: i } = next.spin;
   paint(slices, -1, 0);
@@ -447,7 +458,7 @@ async function spin() {
   const nth = data.winners.length;
   const goal = 360 * (calm ? 1 : 9) - sliceAngle(slices, i, 0.12 + Math.random() * 0.76);
   const [top, name, sub] = out.children;
-  out.className = "live"; top.textContent = ord(nth + 1) + " winner"; sub.innerHTML = "&nbsp;";
+  out.className = "live"; top.textContent = practice ? "Practice" : ord(nth + 1) + " winner"; sub.innerHTML = "&nbsp;";
   let was = -1, bend = 0;
   await animate(calm ? 600 : 9000, (t) => {
     turn = goal * spinEase(t);
@@ -458,8 +469,8 @@ async function spin() {
     pinMark.style.transform = `rotate(${bend.toFixed(2)}deg)`;
   });
   pinMark.style.transform = "";
-  data = next; $("#slots").innerHTML = slots();
-  name.textContent = "@" + slices[i].name; sub.textContent = prize(nth); out.className = "won";
+  if (!practice) { data = next; $("#slots").innerHTML = slots(); }
+  name.textContent = "@" + slices[i].name; sub.textContent = practice ? "Not saved as a winner" : prize(nth); out.className = "won";
   await animate(calm ? 1 : 650, (t) => paint(slices, i, 1 - Math.pow(1 - t, 3)));
   // Stays like this until the next step, so everyone can see who won.
   shown = { slices, win: i };

@@ -171,7 +171,7 @@ function pageData(data, state, pin) {
   return {
     ...data, ...contest, rules: RULES, namesMissing: namesMissing(data), claudePath: "/claude/contest?key=" + readKey(pin),
     started: state.started, winners: state.winners, spinOpen: spinOpen(now()),
-    wheel: wheelSlices(contest.entries), final: finalSlices(contest.entries, state.winners),
+    wheel: wheelSlices(contest.entries), practice: wheelSlices(contest.entries, true), final: finalSlices(contest.entries, state.winners),
     follows: Object.fromEntries([...commenters].map((u) => [u, followStatus(u, state)])),
     followers: f && { importedAt: f.importedAt, left: f.left, list: Object.entries(f.list).sort((a, b) => b[1] - a[1]) },
   };
