@@ -163,10 +163,10 @@ export function replyPlan(post, state, log, me) {
   const own = cleanUser(me);
   const wheel = new Set(buildContest([post], { ...state, announcement: post.id }, me).entries.filter((e) => e.space).map((e) => e.user));
   const author = new Map(post.comments.map((c) => [c.id, cleanUser(c.user)]));
-  const done = new Set(), answered = new Set();
+  const done = new Set(), answered = new Set(), spokenTo = new Set();
   for (const c of post.comments) {
     if (cleanUser(c.user) !== own) continue;
-    if (c.replyTo) answered.add(c.replyTo);
+    if (c.replyTo) { answered.add(c.replyTo); spokenTo.add(author.get(c.replyTo)); }
     if (!isThisReply(c.text)) continue;
     if (c.replyTo) done.add(author.get(c.replyTo));
     for (const u of mentionsIn(c.text, [own])) done.add(u);
@@ -184,11 +184,12 @@ export function replyPlan(post, state, log, me) {
     const n = mentionsIn(c.text, [own, user]).length, row = { user, comment: c.id, text: c.text, at: c.at, mentions: n };
     if (n !== RULES.minMentions) manual.push(row);
     else if (failed.has(user)) manual.push({ ...row, why: failed.get(user) });
+    else if (spokenTo.has(user)) manual.push({ ...row, why: "You already replied to this person in other words" });
     else if (!wheel.has(user)) manual.push({ ...row, why: "Not on the wheel" });
     else if (!queued.has(user)) { queued.add(user); queue.push(row); }
   }
   // Comments that mention nobody go to the end of the manual list.
-  return { queue, manual: manual.filter((m) => !queued.has(m.user) && !answered.has(m.comment)).sort((a, b) => !a.mentions - !b.mentions) };
+  return { queue, manual: manual.filter((m) => !queued.has(m.user) && (m.why || !answered.has(m.comment))).sort((a, b) => !a.mentions - !b.mentions) };
 }
 
 // ---------- report for Claude ----------

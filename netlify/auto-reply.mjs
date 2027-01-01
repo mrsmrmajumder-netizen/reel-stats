@@ -45,7 +45,7 @@ async function post(comment, message, token) {
   let res, body;
   try {
     res = await fetch(`https://graph.facebook.com/${env("GRAPH_VERSION") || "v27.0"}/${comment}/replies`, {
-      method: "POST", body: new URLSearchParams({ message, access_token: token }), signal: AbortSignal.timeout(15e3) });
+      method: "POST", body: new URLSearchParams({ message, access_token: token }), signal: AbortSignal.timeout(12e3) });
     body = await res.json();
   } catch { return { status: "unclear", error: UNCLEAR }; }
   if (res.ok && body.id) return { status: "sent", reply: body.id };
@@ -73,7 +73,7 @@ export async function sendReply({ only } = {}) {
   }
   if (!only && !r.waiting && t - r.checkedAt < LOOK_AGAIN_MS) return "nothing new";
 
-  const token = env("META_PAGE_TOKEN"), state = await loadState();
+  const began = Date.now(), token = env("META_PAGE_TOKEN"), state = await loadState();
   let plan, me;
   try {
     if (!token) throw new UserError("Instagram is not connected (META_PAGE_TOKEN is missing).");
@@ -96,6 +96,9 @@ export async function sendReply({ only } = {}) {
     await change(KEY, EMPTY, (x) => { x.checkedAt = t; x.waiting = 0; });
     return "nobody waiting";
   }
+
+  // Netlify ends a timer run after 30 seconds. If loading was slow, leave the reply to the next run.
+  if (!only && Date.now() - began > 14e3) return "loading was slow";
 
   // Take the turn first. If another run got here before us, this one sends nothing.
   const message = replyText(next.user), run = randomUUID();
