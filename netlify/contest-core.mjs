@@ -70,12 +70,13 @@ export function followStatus(user, state) {
 }
 
 // Wheel space as a ratio. Everyone starts with 1. Correct answers add up to 2 more, by their share of
-// the questions out so far; a wrong or missing answer adds nothing. Mentions add up to 0.4, each extra
-// friend a little less. So the biggest space is at most 3.4 times the smallest.
-export const spaceFor = (mentions, correct, asked = RULES.questions) => {
+// the questions out so far; a wrong or missing answer adds nothing. Mentions add up to 1 more, each extra
+// friend a little less. So the biggest space is always less than 4 times the smallest.
+export const spaceParts = (mentions, correct, asked = RULES.questions) => {
   const extra = Math.max(0, mentions - RULES.minMentions);
-  return 10000 + (asked ? Math.round(20000 * correct / asked) : 0) + Math.round(4000 * extra / (extra + 12));
+  return { answers: asked ? Math.round(20000 * correct / asked) : 0, mentions: Math.round(10000 * extra / (extra + 12)) };
 };
+export const spaceFor = (...a) => { const p = spaceParts(...a); return 10000 + p.answers + p.mentions; };
 
 // posts: [{ id, title, publishedAt, url, thumb, comments: [{ user, text, at }] }]
 export function buildContest(posts, state, me) {
@@ -130,7 +131,7 @@ export function buildContest(posts, state, me) {
       user: p.user, added: Boolean(hand.added), status, follow, like, mentions, counted, over: p.over,
       byHand: Number.isInteger(hand.mentions), friends: [...p.friends], correct, joined: p.joined,
       missing: answers.filter((a) => a.result !== "correct").map((a) => a.n),
-      check: answers.filter((a) => a.result === "check").length, answers,
+      check: answers.filter((a) => a.result === "check").length, answers, parts: spaceParts(mentions, correct, questions.filter((q) => q.out).length),
       rings: answers.filter((a, i) => questions[i].out).map((a) => a.result === "correct"), // question 1 first
       space: ["JOINED", "BLANK", "ACTIVE"].includes(status) ? spaceFor(mentions, correct, questions.filter((q) => q.out).length) : 0,
     };
@@ -220,7 +221,7 @@ export function contestReport({ me, updatedAt, followers, namesMissing, stale },
   p("## Rules");
   p("- 1 to 30 January 2027, Bangladesh time. Instagram only. Live spin on 31 January, 10 different winners.");
   p("- To win: follow, like the announcement reel, mention at least 3 friends on it, answer all 30 questions correctly.");
-  p("- Only mentions on the announcement reel count, at most 3 from one comment (5 before the limit changed on 1 January). Any number of comments. Each friend counts once per person. More correct answers = more space on the wheel; a wrong or missing answer adds nothing. More mentions add a little. The biggest space is at most 3.4 times the smallest.");
+  p("- Only mentions on the announcement reel count, at most 3 from one comment (5 before the limit changed on 1 January). Any number of comments. Each friend counts once per person. More correct answers = more space on the wheel; a wrong or missing answer adds nothing. More mentions = more space too. The biggest space is always less than 4 times the smallest.");
   p("- NEEDS MORE MENTIONS: not on the wheel. JOINED: on the wheel, cannot win yet. BLANK: on the wheel without a name until everything is done. ACTIVE: everything done, in the final spin.");
   p("- Prizes: 1st and 2nd get a Doomsday 3D ticket at any Cineplex in Bangladesh, a Marvel themed T-shirt and exclusive Marvel themed merchandise. 3rd to 10th get exclusive Marvel themed merchandise.");
   p("- The final spin runs inside the app. Questions and answers are left out of this report on purpose.");

@@ -72,6 +72,8 @@
     border-radius: 10px; padding: 10px 12px; margin-top: 4px; }
   .fol { display: flex; justify-content: space-between; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); }
   .fol a { color: var(--text); text-decoration: none; overflow: hidden; text-overflow: ellipsis; }
+  .sp div { min-width: 0; } .sp small { display: block; font-size: 13px; color: var(--muted); margin-top: 2px; } .sp small b { color: var(--good); font-weight: 600; }
+  .sp > span { text-align: right; } .sp > span b { display: block; font-size: 17px; color: var(--text); font-variant-numeric: tabular-nums; }
   .fol span { color: var(--muted); font-size: 13px; flex: none; }
   ol { padding-left: 20px; margin: 8px 0; } li { margin: 4px 0; }
   .login { max-width: 360px; margin: 14vh auto 0; }
@@ -382,7 +384,7 @@ function wheel() {
     <div id="result" role="status"><b>${on.length ? people(on.length) : "Nobody on the wheel yet"}</b><span class="muted">${on.length ? stageText() : "People join with 3 or more mentions"}</span></div>
     <div class="pair"><button class="main" data-tab="live">Live spin screen</button><button class="glass" id="picture" ${on.length ? "" : "disabled"}>Status picture</button></div>
     ${on[0]?.rings.length ? `<p class="muted" style="text-align:center;margin-top:14px">Each ring is one question, question 1 on the outside. A bright ring is a correct answer.</p>` : ""}
-    ${on.length ? `<h2>On the wheel</h2>${on.map((e) => `<div class="fol">${profile(e.user)}<span>${e.status === "BLANK" ? "Blank · " : ""}${e.correct} correct · ${plural(e.mentions, "mention")} · ${((e.space / total) * 100).toFixed(1)}%</span></div>`).join("")}` : ""}`;
+    ${on.length ? `<h2>On the wheel</h2><p class="muted">Space = 1 to start, plus correct answers, plus extra mentions.</p>${on.map((e) => `<div class="fol sp"><div>${profile(e.user)}<small>${plural(e.correct, "correct answer")} <b>+${(e.parts.answers / 1e4).toFixed(2)}</b></small><small>${plural(e.mentions, "mention")} <b>+${(e.parts.mentions / 1e4).toFixed(2)}</b></small></div><span><b>${(e.space / 1e4).toFixed(2)}x</b>${((e.space / total) * 100).toFixed(1)}% of the wheel${e.status === "BLANK" ? "<br>Blank" : ""}</span></div>`).join("")}` : ""}`;
 }
 
 // Before 31 January the live screen is a practice wheel with everyone on it. Nothing is saved.
