@@ -1,4 +1,5 @@
-// Prize wheel. slices: [{ name, space }]. Loaded by contest.html.
+// Prize wheel. slices: [{ name, space, rings }]. Loaded by contest.html.
+// rings: one true/false for each question reel so far, question 1 on the outside. True = answered correctly.
 
 // Middle part of a slice, as degrees clockwise from the top.
 function sliceAngle(slices, i, at = 0.5) {
@@ -36,8 +37,31 @@ const toneOf = (i, n) => { // neighbours never match, also where the last slice 
   return i === n - 1 && i && c === 0 ? 3 : c;
 };
 
+// The question rings of one slice: clear coloured glass when answered, dark glass when not.
+// "frame" cuts the seams between them, so each ring looks like its own pane.
+const INNER = 0.27; // the rings stop at the logo
+function drawRings(g, r, a, sweep, rings) {
+  const step = (r * (1 - INNER)) / rings.length, gap = Math.min(2.2, step * 0.2), side = Math.min(1.3, sweep * r * 0.05);
+  const tile = (k) => { // a curved pane, with the same gap on every side
+    const out = r - k * step - (k ? gap / 2 : 0), inn = r - (k + 1) * step + gap / 2;
+    const so = sweep > 6.28 ? 0 : side / out, si = sweep > 6.28 ? 0 : Math.min(sweep * 0.45, side / inn);
+    g.moveTo(Math.cos(a + so) * out, Math.sin(a + so) * out);
+    g.arc(0, 0, out, a + so, a + sweep - so); g.arc(0, 0, inn, a + sweep - si, a + si, true); g.closePath();
+  };
+  const edge = (want) => { // light caught on the outer edge of each pane
+    g.beginPath();
+    rings.forEach((on, k) => { if (on !== want) return; const q = r - k * step - (k ? gap / 2 : 0) - 0.5, o = side / q; g.moveTo(Math.cos(a + o) * q, Math.sin(a + o) * q); g.arc(0, 0, q, a + o, a + sweep - o); });
+    g.strokeStyle = want ? "rgba(255,255,255,.42)" : "rgba(255,255,255,.1)"; g.lineWidth = Math.min(1, step * 0.16); g.stroke();
+  };
+  g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, r, a, a + sweep); g.closePath(); // seams
+  rings.forEach((on, k) => tile(k)); g.fillStyle = "rgba(8,9,12,.62)"; g.fill("evenodd");
+  g.beginPath(); rings.forEach((on, k) => on || tile(k)); g.fillStyle = "rgba(13,15,19,.7)"; g.fill();
+  g.beginPath(); rings.forEach((on, k) => on && tile(k)); g.fillStyle = "rgba(255,255,255,.07)"; g.fill();
+  edge(false); edge(true);
+}
+
 // win: index of the winning slice, lit: 0 -> 1 as it lights up
-// A slice without a name is BLANK: it keeps its space but stays smoky and empty.
+// A slice without a name is BLANK: it keeps its space and its rings. Before the first question it is smoky and empty.
 function drawWheel(canvas, slices, win = -1, lit = 0, size = canvas.clientWidth || 340, d = Math.min(3, devicePixelRatio || 1)) {
   const r = size / 2;
   const px = Math.round(size * d);
@@ -62,7 +86,8 @@ function drawWheel(canvas, slices, win = -1, lit = 0, size = canvas.clientWidth 
     const pane = g.createLinearGradient(x0, y0, sweep > 6 ? -x0 : x1, sweep > 6 ? -y0 : y1);
     pane.addColorStop(0, "rgba(255,255,255,.17)"); pane.addColorStop(0.45, "rgba(255,255,255,.02)"); pane.addColorStop(1, "rgba(0,0,0,.3)");
     path(); g.fillStyle = pane; g.fill();
-    if (!s.name) { path(); g.fillStyle = "rgba(16,18,22,.56)"; g.fill(); }
+    if (s.rings?.length) drawRings(g, r, a, sweep, s.rings);
+    else if (!s.name) { path(); g.fillStyle = "rgba(16,18,22,.56)"; g.fill(); }
     if (win >= 0 && !mine) { path(); g.fillStyle = "rgba(9,10,13," + 0.68 * lit + ")"; g.fill(); }
     if (mine) {
       g.save(); g.globalCompositeOperation = "lighter"; g.globalAlpha = 0.6 * lit; // glows in its own colour
@@ -74,7 +99,7 @@ function drawWheel(canvas, slices, win = -1, lit = 0, size = canvas.clientWidth 
     if (s.name && f >= 6.5) {
       g.save(); g.rotate(a + sweep / 2);
       g.fillStyle = "rgba(255,255,255," + (win >= 0 && !mine ? 0.95 - 0.65 * lit : 0.95) + ")";
-      g.shadowColor = "rgba(0,0,0,.45)"; g.shadowBlur = 3 * d; g.shadowOffsetY = d;
+      g.shadowColor = s.rings?.length ? "rgba(0,0,0,.85)" : "rgba(0,0,0,.45)"; g.shadowBlur = (s.rings?.length ? 5 : 3) * d; g.shadowOffsetY = d;
       g.textAlign = "right"; g.textBaseline = "middle";
       g.font = "600 " + f + 'px -apple-system, "SF Pro Text", "Segoe UI", Roboto, sans-serif';
       let t = s.name;

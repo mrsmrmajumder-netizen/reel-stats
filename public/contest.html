@@ -381,6 +381,7 @@ function wheel() {
   return `${wheelBox(on.length)}
     <div id="result" role="status"><b>${on.length ? people(on.length) : "Nobody on the wheel yet"}</b><span class="muted">${on.length ? stageText() : "People join with 3 or more mentions"}</span></div>
     <div class="pair"><button class="main" data-tab="live">Live spin screen</button><button class="glass" id="picture" ${on.length ? "" : "disabled"}>Status picture</button></div>
+    ${on[0]?.rings.length ? `<p class="muted" style="text-align:center;margin-top:14px">Each ring is one question, question 1 on the outside. A bright ring is a correct answer.</p>` : ""}
     ${on.length ? `<h2>On the wheel</h2>${on.map((e) => `<div class="fol">${profile(e.user)}<span>${e.status === "BLANK" ? "Blank · " : ""}${e.correct} correct · ${plural(e.mentions, "mention")} · ${((e.space / total) * 100).toFixed(1)}%</span></div>`).join("")}` : ""}`;
 }
 

@@ -130,6 +130,7 @@ export function buildContest(posts, state, me) {
       byHand: Number.isInteger(hand.mentions), friends: [...p.friends], correct, joined: p.joined,
       missing: answers.filter((a) => a.result !== "correct").map((a) => a.n),
       check: answers.filter((a) => a.result === "check").length, answers,
+      rings: answers.filter((a, i) => questions[i].out).map((a) => a.result === "correct"), // question 1 first
       space: ["JOINED", "BLANK", "ACTIVE"].includes(status) ? spaceFor(mentions, correct) : 0,
     };
   });
@@ -141,7 +142,7 @@ export function buildContest(posts, state, me) {
 // One space per person, in the order they joined, so the wheel does not jump around.
 export function wheelSlices(entries, showBlank = false) {
   return entries.filter((e) => e.space).sort((a, b) => Date.parse(a.joined || 0) - Date.parse(b.joined || 0) || a.user.localeCompare(b.user))
-    .map((e) => ({ name: e.status === "BLANK" && !showBlank ? "" : e.user, space: e.space }));
+    .map((e) => ({ name: e.status === "BLANK" && !showBlank ? "" : e.user, space: e.space, rings: e.rings }));
 }
 // The final spin: ACTIVE people who have not won yet.
 export function finalSlices(entries, winners) {
