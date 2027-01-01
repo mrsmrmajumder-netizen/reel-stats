@@ -200,6 +200,7 @@
 <dialog id="sheet"></dialog>
 
 <script src="/wheel.js"></script>
+<script src="/leaderboard.js"></script>
 <script>
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -383,6 +384,7 @@ function wheel() {
   return `${wheelBox(on.length)}
     <div id="result" role="status"><b>${on.length ? people(on.length) : "Nobody on the wheel yet"}</b><span class="muted">${on.length ? stageText() : "People join with 3 or more mentions"}</span></div>
     <div class="pair"><button class="main" data-tab="live">Live spin screen</button><button class="glass" id="picture" ${on.length ? "" : "disabled"}>Status picture</button></div>
+    <button class="glass" id="board" style="width:100%;margin-top:10px;min-height:52px;border-radius:999px" ${on.length ? "" : "disabled"}>Leaderboard PDF</button>
     ${on[0]?.rings.length ? `<p class="muted" style="text-align:center;margin-top:14px">Each ring is one question, question 1 on the outside. A bright ring is a correct answer.</p>` : ""}
     ${on.length ? `<h2>On the wheel</h2><p class="muted">Space = 1 to start, plus correct answers, plus extra mentions.</p>${on.map((e) => `<div class="fol sp"><div>${profile(e.user)}<small>${plural(e.correct, "correct answer")} <b>+${(e.parts.answers / 1e4).toFixed(2)}</b></small><small>${plural(e.mentions, "mention")} <b>+${(e.parts.mentions / 1e4).toFixed(2)}</b></small></div><span><b>${(e.space / 1e4).toFixed(2)}x</b>${((e.space / total) * 100).toFixed(1)}% of the wheel${e.status === "BLANK" ? "<br>Blank" : ""}</span></div>`).join("")}` : ""}`;
 }
@@ -420,6 +422,16 @@ async function makePicture() {
   $("#toast").textContent = "";
   const canShare = navigator.canShare?.({ files: [picture.file] });
   sheet(`<div class="head"><b>Status picture</b><span>For the WhatsApp community</span></div><div class="btns"><img src="${picture.url}" alt="Wheel status picture">${canShare ? '<button class="main" id="share">Share</button>' : ""}<button id="save" class="${canShare ? "" : "main"}">Save picture</button></div>`);
+}
+
+async function makeBoard() {
+  toast("Making the PDF…");
+  const blob = await leaderboardPdf(data, data.practice);
+  if (picture) URL.revokeObjectURL(picture.url);
+  picture = { url: URL.createObjectURL(blob), file: new File([blob], "marvel-contest-leaderboard.pdf", { type: "application/pdf" }) };
+  $("#toast").textContent = "";
+  const canShare = navigator.canShare?.({ files: [picture.file] });
+  sheet(`<div class="head"><b>Leaderboard PDF</b><span>Everyone's name, space and how it was worked out. No questions or correct answers.</span></div><div class="btns">${canShare ? '<button class="main" id="share">Share</button>' : ""}<button id="save" class="${canShare ? "" : "main"}">Save PDF</button></div>`);
 }
 
 function sheet(html) {
@@ -605,8 +617,9 @@ document.addEventListener("click", async (e) => {
   else if (b.id === "add") sheet('<div class="head"><b>Add a person</b><span>For someone Instagram did not show</span></div><form class="btns" data-sheet="add"><label>Instagram username<input type="text" name="user" autocapitalize="off" autocomplete="off" spellcheck="false" required></label><label>Valid mentions<input type="text" inputmode="numeric" pattern="[0-9]{1,4}" name="value" required></label><button class="main">Add</button></form>');
   else if (b.id === "auto") { $("#sheet").close(); change({ op: "mentions", user: b.form.dataset.user, value: null }, "Saved"); }
   else if (b.id === "picture") makePicture().catch(() => toast("The picture could not be made. Try again."));
+  else if (b.id === "board") makeBoard().catch(() => toast("The PDF could not be made. Try again."));
   else if (b.id === "share") navigator.share({ files: [picture.file] }).catch(() => {});
-  else if (b.id === "save") { const l = document.createElement("a"); l.href = picture.url; l.download = "wheel-status.png"; l.click(); }
+  else if (b.id === "save") { const l = document.createElement("a"); l.href = picture.url; l.download = picture.file.name; l.click(); }
   else if (b.dataset.choose) chooseReel(b.dataset.choose);
   else if (b.dataset.day) chooseDay(+b.dataset.day);
   else if (b.dataset.mentions) askMentions(b.dataset.mentions);
