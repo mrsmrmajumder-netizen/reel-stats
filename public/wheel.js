@@ -131,8 +131,9 @@ async function statusPicture({ slices, title, date, big, small, foot }) {
   say(title, 104, "600 50px", "#fff"); say(date, 154, "400 31px", "#b0b4bd");
   const x = W / 2, y = 640, R = 424, r = 390;
   const wheel = document.createElement("canvas"), tiny = document.createElement("canvas");
+  drawWheel(wheel, slices.map((s) => ({ name: " ", space: s.space })), -1, 0, 48, 1); // plain colours for the rim: no names or rings
+  tiny.width = tiny.height = 48; tiny.getContext("2d").drawImage(wheel, 0, 0);
   drawWheel(wheel, slices, -1, 0, 430, (r * 2) / 430);
-  tiny.width = tiny.height = 48; tiny.getContext("2d").drawImage(wheel, 0, 0, 48, 48);
   const disc = (rad) => { g.beginPath(); g.arc(x, y, rad, 0, 7); };
   g.save(); g.shadowColor = "rgba(0,0,0,.7)"; g.shadowBlur = 70; g.shadowOffsetY = 36; disc(R); g.fillStyle = "#1a1c21"; g.fill(); g.restore();
   g.save(); disc(R); g.clip(); g.imageSmoothingQuality = "high"; g.drawImage(tiny, x - R - 14, y - R - 14, R * 2 + 28, R * 2 + 28); // soft copy = glass rim
