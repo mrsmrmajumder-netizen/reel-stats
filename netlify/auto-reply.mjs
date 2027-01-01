@@ -6,6 +6,7 @@
 //   reply-on   { on }                         written only by the owner's switch
 //   reply-log  { log, lastAt, checkedAt, ... } written with a check for other runs
 
+import { randomUUID } from "node:crypto";
 import { env, UserError, graphGet, metaIds } from "./functions/stats.mjs";
 import { cleanUser, replyPlan, replyText, REPLY_TEXT, spinOpen } from "./contest-core.mjs";
 import { change, loadState, now, read, readComments, write } from "./contest-data.mjs";
@@ -97,18 +98,20 @@ export async function sendReply({ only } = {}) {
   }
 
   // Take the turn first. If another run got here before us, this one sends nothing.
-  const message = replyText(next.user);
+  const message = replyText(next.user), run = randomUUID();
   const mine = await change(KEY, EMPTY, (x) => {
     if (t - x.lastAt < GAP_MS || x.log.some((l) => l.user === next.user && !["retry", "failed"].includes(l.status))) return false;
-    x.log.push({ user: next.user, comment: next.comment, text: next.text.slice(0, 300), message, status: "sending", at: new Date(t).toISOString(), test: Boolean(only) });
+    x.log.push({ run, user: next.user, comment: next.comment, text: next.text.slice(0, 300), message, status: "sending", at: new Date(t).toISOString(), test: Boolean(only) });
     Object.assign(x, { lastAt: t, checkedAt: t, waiting: plan.queue.length - 1 });
   });
   if (!mine) { if (only) throw new UserError("Another reply is being sent. Wait a minute."); return "another run"; }
+  // Storage can say "saved" when it was not. Send only if the log really has this turn.
+  if (!(await read(KEY))?.log?.some((l) => l.run === run)) throw new UserError("The log could not be saved, so nothing was sent. Try again.");
   // The switch may have been turned off while the comments were loading.
   const off = !only && !(await read("reply-on"))?.on;
   const result = off ? { status: "retry", error: "Turned off before it was sent" } : await post(next.comment, message, token);
   await change(KEY, EMPTY, (x) => {
-    Object.assign(x.log.findLast((l) => l.comment === next.comment && l.status === "sending") || {}, result);
+    Object.assign(x.log.find((l) => l.run === run) || {}, result);
     if (off) return;
     x.halt = result.status === "sent" ? null : { message: `@${next.user}: ${result.error}`, at: new Date(now()).toISOString() };
   });
