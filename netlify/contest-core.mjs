@@ -142,6 +142,55 @@ export function finalSlices(entries, winners) {
   return wheelSlices(entries.filter((e) => e.status === "ACTIVE" && !won.has(e.user)));
 }
 
+// ---------- automatic replies on the announcement reel ----------
+export const REPLY_TEXT = `@{username} Congratulations\u{1F389}
+You're on the lucky wheel!
+
+Next: watch our new reel every day at 1 PM and comment the answer.
+
+Want a bigger space? Mention more friends in a new comment, max 3 each.
+
+Join our WhatsApp community for weekly wheel updates. Link in bio: @pmrishere
+
+Best of luck!`;
+export const replyText = (user) => REPLY_TEXT.replace("{username}", () => user);
+const isThisReply = (t) => String(t || "").replace(/[\u2018\u2019]/g, "'").toLowerCase().includes("you're on the lucky wheel");
+
+// post: the announcement reel. log: what the app has already tried to send.
+// queue:  one comment per person, exactly 3 friends in it, oldest first.
+// manual: comments the owner should answer by hand.
+export function replyPlan(post, state, log, me) {
+  const own = cleanUser(me);
+  const wheel = new Set(buildContest([post], { ...state, announcement: post.id }, me).entries.filter((e) => e.space).map((e) => e.user));
+  const author = new Map(post.comments.map((c) => [c.id, cleanUser(c.user)]));
+  const done = new Set(), answered = new Set();
+  for (const c of post.comments) {
+    if (cleanUser(c.user) !== own) continue;
+    if (c.replyTo) answered.add(c.replyTo);
+    if (!isThisReply(c.text)) continue;
+    if (c.replyTo) done.add(author.get(c.replyTo));
+    for (const u of mentionsIn(c.text, [own])) done.add(u);
+  }
+  const failed = new Map();
+  for (const l of log) {
+    if (l.status === "failed") failed.set(l.user, l.error);
+    else if (l.status !== "retry") done.add(l.user); // sent, sending or unclear: never send again
+  }
+  const queue = [], manual = [], queued = new Set();
+  const top = post.comments.filter((c) => !c.replyTo && Date.parse(c.at) < Date.parse(RULES.closes)).sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
+  for (const c of top) {
+    const user = cleanUser(c.user);
+    if (!user || user === own || done.has(user)) continue;
+    const n = mentionsIn(c.text, [own, user]).length, row = { user, comment: c.id, text: c.text, at: c.at, mentions: n };
+    if (n !== RULES.minMentions) manual.push(row);
+    else if (failed.has(user)) manual.push({ ...row, why: failed.get(user) });
+    else if (!wheel.has(user)) manual.push({ ...row, why: "Not on the wheel" });
+    else if (!queued.has(user)) { queued.add(user); queue.push(row); }
+  }
+  // Comments that mention nobody go to the end of the manual list.
+  return { queue, manual: manual.filter((m) => !queued.has(m.user) && !answered.has(m.comment)).sort((a, b) => !a.mentions - !b.mentions) };
+}
+
 // ---------- report for Claude ----------
 // The link can end up in the wrong hands, so it has no questions, answers or comment texts.
 

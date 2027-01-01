@@ -4,9 +4,10 @@
 //   GET  /claude/contest?key=..  read-only text report for Claude    (key made from the PIN)
 
 import { createHmac, randomInt, timingSafeEqual } from "node:crypto";
-import { readFile, writeFile } from "node:fs/promises";
-import { env, UserError, graphGet, metaIds } from "./stats.mjs";
-import { RULES, buildContest, cleanUser, contestReport, emptyState, finalSlices, followStatus, spinOpen, wheelSlices } from "../contest-core.mjs";
+import { env, UserError } from "./stats.mjs";
+import { RULES, buildContest, cleanUser, contestReport, finalSlices, followStatus, spinOpen, wheelSlices } from "../contest-core.mjs";
+import { getPosts, loadState, now, saveState } from "../contest-data.mjs";
+import { replyInfo, sendReply, switchReplies } from "../auto-reply.mjs";
 
 const MIN_PIN = 8;
 const same = (a, b) => {
@@ -14,93 +15,6 @@ const same = (a, b) => {
   return timingSafeEqual(h(a), h(b));
 };
 const readKey = (pin) => createHmac("sha256", pin).update("contest-read-only").digest("hex").slice(0, 32);
-
-// ---------- saved data (Netlify Blobs; a local file when testing) ----------
-const localFile = () => process.env.CONTEST_LOCAL_FILE;
-async function blobStore() {
-  const { getStore } = await import("@netlify/blobs");
-  return getStore({ name: "contest", consistency: "strong" });
-}
-async function read(key) {
-  if (localFile()) return readFile(localFile() + (key === "state" ? "" : "." + key), "utf8").then(JSON.parse, () => null);
-  return (await blobStore()).get(key, { type: "json" });
-}
-async function write(key, v) {
-  if (localFile()) return writeFile(localFile() + (key === "state" ? "" : "." + key), JSON.stringify(v));
-  await (await blobStore()).setJSON(key, v);
-}
-const loadState = async () => ({ ...emptyState(), ...((await read("state")) || {}) });
-const saveState = (s) => write("state", s);
-// The clock can only be moved in a local test.
-const now = () => (localFile() && process.env.CONTEST_NOW ? Date.parse(process.env.CONTEST_NOW) : Date.now());
-
-// ---------- Instagram ----------
-async function allPages(path, params, token, label, maxPages) {
-  const out = [];
-  let data = await graphGet(path, params, token, label);
-  for (let i = 1; ; i++) {
-    out.push(...(data.data || []));
-    if (!data.paging?.next) return out;
-    // Never quietly drop entries: a contest must count everyone.
-    if (i >= maxPages) throw new UserError(`${label}: too many to load in one go.`);
-    data = await graphGet(data.paging.next, {}, token, label);
-  }
-}
-
-async function pool(items, size, fn) {
-  const out = new Array(items.length);
-  let i = 0;
-  await Promise.all(Array.from({ length: Math.min(size, items.length) }, async () => {
-    while (i < items.length) { const k = i++; out[k] = await fn(items[k]); }
-  }));
-  return out;
-}
-
-const FIELDS = "id,text,username,from{username},timestamp";
-async function fetchPosts(token) {
-  const { ig } = await metaIds(token);
-  if (!ig) throw new UserError("No Instagram account is linked to this Page.");
-  const media = await allPages(`/${ig.id}/media`,
-    { fields: "id,caption,permalink,thumbnail_url,media_url,media_type,timestamp,comments_count", limit: "100" }, token, "Instagram", 10);
-  const posts = await pool(media, 8, async (m) => {
-    const raw = m.comments_count
-      ? await allPages(`/${m.id}/comments`, { fields: `${FIELDS},replies.limit(50){${FIELDS}}`, limit: "50" }, token, "Instagram comments", 200)
-      : [];
-    const comments = [];
-    for (const c of raw) {
-      const one = (x, replyTo) => comments.push({ id: x.id, user: x.username || x.from?.username || null, text: x.text || "", at: x.timestamp, replyTo });
-      one(c, null);
-      let r = c.replies;
-      while (r) {
-        for (const x of r.data || []) one(x, c.id);
-        r = r.paging?.next ? await graphGet(r.paging.next, {}, token, "Instagram replies") : null;
-      }
-    }
-    return {
-      id: m.id, title: (m.caption || "").split("\n")[0].slice(0, 140) || "Instagram post", publishedAt: m.timestamp,
-      url: m.permalink, thumb: m.thumbnail_url || (m.media_type === "IMAGE" ? m.media_url : null) || null, comments,
-    };
-  });
-  return { me: ig.username, followersCount: ig.followers_count ?? null, posts, updatedAt: new Date().toISOString() };
-}
-
-let cache = null; // reused for 60s while the function stays warm
-async function getPosts(fresh) {
-  const token = env("META_PAGE_TOKEN");
-  if (!token) throw new UserError("Instagram is not connected (META_PAGE_TOKEN is missing).");
-  if (!fresh && cache && Date.now() - cache.at < 60e3) return cache.data;
-  let data;
-  try { data = await fetchPosts(token); }
-  catch (e) { // Instagram is down: use the last good copy, so the live spin is never stuck
-    const old = await read("posts");
-    if (!old) throw e;
-    return { ...old, stale: true, problem: e.message };
-  }
-  cache = { at: Date.now(), data };
-  const keep = write("posts", { ...data, posts: data.posts.filter((p) => Date.parse(p.publishedAt) >= Date.parse(RULES.start + "T00:00:00+06:00")) });
-  await keep.catch((e) => console.error("saved copy failed:", e.message));
-  return data;
-}
 
 const namesMissing = (d) => {
   const all = d.posts.flatMap((p) => p.comments);
@@ -165,11 +79,12 @@ function finalSpin(s, data, b) {
   return { slices, index };
 }
 
-function pageData(data, state, pin) {
+async function pageData(data, state, pin) {
   const f = state.followers, contest = buildContest(data.posts, state, data.me);
   const commenters = new Set(data.posts.flatMap((p) => p.comments.map((c) => cleanUser(c.user))).filter(Boolean));
   return {
     ...data, ...contest, rules: RULES, namesMissing: namesMissing(data), claudePath: "/claude/contest?key=" + readKey(pin),
+    reply: await replyInfo(data, state, contest.announcement),
     started: state.started, winners: state.winners, spinOpen: spinOpen(now()),
     wheel: wheelSlices(contest.entries), practice: wheelSlices(contest.entries, true), final: finalSlices(contest.entries, state.winners),
     follows: Object.fromEntries([...commenters].map((u) => [u, followStatus(u, state)])),
@@ -206,12 +121,22 @@ export default async (req) => {
     if (req.method === "POST") {
       const b = await req.json();
       const [data, state] = await Promise.all([getPosts(false), loadState()]);
+      if (b.op === "replySwitch" || b.op === "replyTest") {
+        // The reel the owner saw on the screen is the one that gets the replies.
+        if (!state.announcement) {
+          state.announcement = buildContest(data.posts, state, data.me).announcement;
+          if (state.announcement) await saveState(state);
+        }
+        if (b.op === "replySwitch") await switchReplies(b.value === true);
+        else await sendReply({ only: String(b.comment || "") });
+        return json(await pageData(await getPosts(b.op === "replyTest"), state, pin));
+      }
       const spin = b.op === "spin" ? finalSpin(state, data, b) : void applyChange(state, b);
       await saveState(state);
-      return json({ ...pageData(data, state, pin), ...(spin && { spin }) });
+      return json({ ...(await pageData(data, state, pin)), ...(spin && { spin }) });
     }
     const [data, state] = await Promise.all([getPosts(url.searchParams.has("fresh")), loadState()]);
-    return json(pageData(data, state, pin));
+    return json(await pageData(data, state, pin));
   } catch (e) {
     const msg = e instanceof UserError ? e.message : "Something went wrong: " + e.message;
     return report ? plain(`# Contest report unavailable\n\n${msg}\n`, 502) : json({ error: msg }, 502);
