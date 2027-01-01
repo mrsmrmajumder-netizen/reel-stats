@@ -377,11 +377,11 @@ const people = (n) => n === 1 ? "1 person" : n + " people";
 const stageText = () => data.started ? `${of("ACTIVE").length} active, ${of("BLANK").length} blank` : "Joined. Winners come on 31 January";
 
 function wheel() {
-  const on = data.entries.filter((e) => e.space), total = on.reduce((a, e) => a + e.space, 0);
+  const on = data.entries.filter((e) => e.space).sort((a, b) => b.space - a.space), total = on.reduce((a, e) => a + e.space, 0);
   return `${wheelBox(on.length)}
     <div id="result" role="status"><b>${on.length ? people(on.length) : "Nobody on the wheel yet"}</b><span class="muted">${on.length ? stageText() : "People join with 3 or more mentions"}</span></div>
     <div class="pair"><button class="main" data-tab="live">Live spin screen</button><button class="glass" id="picture" ${on.length ? "" : "disabled"}>Status picture</button></div>
-    ${on.length ? `<h2>On the wheel</h2>${on.map((e) => `<div class="fol">${profile(e.user)}<span>${e.status === "BLANK" ? "Blank · " : ""}${plural(e.space, "mention")} · ${((e.space / total) * 100).toFixed(1)}%</span></div>`).join("")}` : ""}`;
+    ${on.length ? `<h2>On the wheel</h2>${on.map((e) => `<div class="fol">${profile(e.user)}<span>${e.status === "BLANK" ? "Blank · " : ""}${e.correct} correct · ${plural(e.mentions, "mention")} · ${((e.space / total) * 100).toFixed(1)}%</span></div>`).join("")}` : ""}`;
 }
 
 // Before 31 January the live screen is a practice wheel with everyone on it. Nothing is saved.
@@ -411,7 +411,7 @@ async function makePicture() {
   const n = data.wheel.length;
   toast("Making the picture…");
   const blob = await statusPicture({ slices: data.wheel, title: "PMRisHERE Marvel Contest", date: "Wheel status, " + new Date().toLocaleDateString("en-GB", { timeZone: "Asia/Dhaka", day: "numeric", month: "long", year: "numeric" }),
-    big: people(n) + " on the wheel", small: data.started ? `${stageText()}. Your name shows again when everything is done.` : "Mention more friends to get a bigger space.", foot: "Live spin on 31 January 2027. Instagram @" + data.me });
+    big: people(n) + " on the wheel", small: data.started ? `${stageText()}. Your name shows again when everything is done.` : "More friends and more correct answers give a bigger space.", foot: "Live spin on 31 January 2027. Instagram @" + data.me });
   if (picture) URL.revokeObjectURL(picture.url);
   picture = { url: URL.createObjectURL(blob), file: new File([blob], "wheel-status.png", { type: "image/png" }) };
   $("#toast").textContent = "";

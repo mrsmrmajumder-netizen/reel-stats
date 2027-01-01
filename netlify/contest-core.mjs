@@ -4,7 +4,7 @@
 //  - Instagram only, 1 to 30 January 2027 (Bangladesh time). Live spin on 31 January.
 //  - Follow, like the announcement reel, mention at least 3 friends on it, answer all 30 questions.
 //  - Only mentions on the announcement reel count, at most 3 from one comment, any number of comments.
-//    Each friend counts once per person. More mentions = more space.
+//    Each friend counts once per person. More mentions and correct answers = more space (spaceFor).
 //  - Comments from before the limit went from 5 to 3 keep all of their mentions, up to the old 5.
 //  - A wrong answer never removes anyone. Only the correct answer on the right reel counts.
 
@@ -69,6 +69,13 @@ export function followStatus(user, state) {
   return Object.hasOwn(state.followers.list, user) ? true : null; // absent = maybe followed after the file was made
 }
 
+// Wheel space as a ratio. Everyone starts equal; correct answers add up to 60% and mentions up
+// to 40% (each extra friend adds a little less), so nobody gets twice the space of anyone else.
+export const spaceFor = (mentions, correct) => {
+  const extra = Math.max(0, mentions - RULES.minMentions);
+  return 10000 + Math.round(6000 * correct / RULES.questions) + Math.round(4000 * extra / (extra + 12));
+};
+
 // posts: [{ id, title, publishedAt, url, thumb, comments: [{ user, text, at }] }]
 export function buildContest(posts, state, me) {
   const own = cleanUser(me), byId = new Map(posts.map((p) => [p.id, p]));
@@ -123,7 +130,7 @@ export function buildContest(posts, state, me) {
       byHand: Number.isInteger(hand.mentions), friends: [...p.friends], correct, joined: p.joined,
       missing: answers.filter((a) => a.result !== "correct").map((a) => a.n),
       check: answers.filter((a) => a.result === "check").length, answers,
-      space: ["JOINED", "BLANK", "ACTIVE"].includes(status) ? mentions : 0,
+      space: ["JOINED", "BLANK", "ACTIVE"].includes(status) ? spaceFor(mentions, correct) : 0,
     };
   });
   const rank = { ACTIVE: 0, JOINED: 1, BLANK: 1, "NEEDS MORE MENTIONS": 2, DISQUALIFIED: 3 };
@@ -211,7 +218,7 @@ export function contestReport({ me, updatedAt, followers, namesMissing, stale },
   p("## Rules");
   p("- 1 to 30 January 2027, Bangladesh time. Instagram only. Live spin on 31 January, 10 different winners.");
   p("- To win: follow, like the announcement reel, mention at least 3 friends on it, answer all 30 questions correctly.");
-  p("- Only mentions on the announcement reel count, at most 3 from one comment (5 before the limit changed on 1 January). Any number of comments. Each friend counts once per person. More mentions = more wheel space.");
+  p("- Only mentions on the announcement reel count, at most 3 from one comment (5 before the limit changed on 1 January). Any number of comments. Each friend counts once per person. More correct answers and more mentions = more space on the wheel, never twice as much as anyone else.");
   p("- NEEDS MORE MENTIONS: not on the wheel. JOINED: on the wheel, cannot win yet. BLANK: on the wheel without a name until everything is done. ACTIVE: everything done, in the final spin.");
   p("- Prizes: 1st and 2nd get a Doomsday 3D ticket at any Cineplex in Bangladesh, a Marvel themed T-shirt and exclusive Marvel themed merchandise. 3rd to 10th get exclusive Marvel themed merchandise.");
   p("- The final spin runs inside the app. Questions and answers are left out of this report on purpose.");
