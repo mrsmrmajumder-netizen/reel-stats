@@ -37,7 +37,7 @@ const toneOf = (i, n) => { // neighbours never match, also where the last slice 
   return i === n - 1 && i && c === 0 ? 3 : c;
 };
 
-// The question rings of one slice: clear coloured glass when answered, dark glass when not.
+// The question rings of one slice: coloured glass when answered correctly, an empty gap when not.
 // "frame" cuts the seams between them, so each ring looks like its own pane.
 const INNER = 0.27; // the rings stop at the logo
 function drawRings(g, r, a, sweep, rings) {
@@ -48,16 +48,16 @@ function drawRings(g, r, a, sweep, rings) {
     g.moveTo(Math.cos(a + so) * out, Math.sin(a + so) * out);
     g.arc(0, 0, out, a + so, a + sweep - so); g.arc(0, 0, inn, a + sweep - si, a + si, true); g.closePath();
   };
-  const edge = (want) => { // light caught on the outer edge of each pane
+  const edge = () => { // light caught on the outer edge of each pane
     g.beginPath();
-    rings.forEach((on, k) => { if (on !== want) return; const q = r - k * step - (k ? gap / 2 : 0) - 0.5, o = side / q; g.moveTo(Math.cos(a + o) * q, Math.sin(a + o) * q); g.arc(0, 0, q, a + o, a + sweep - o); });
-    g.strokeStyle = want ? "rgba(255,255,255,.42)" : "rgba(255,255,255,.1)"; g.lineWidth = Math.min(1, step * 0.16); g.stroke();
+    rings.forEach((on, k) => { if (!on) return; const q = r - k * step - (k ? gap / 2 : 0) - 0.5, o = side / q; g.moveTo(Math.cos(a + o) * q, Math.sin(a + o) * q); g.arc(0, 0, q, a + o, a + sweep - o); });
+    g.strokeStyle = "rgba(255,255,255,.42)"; g.lineWidth = Math.min(1, step * 0.16); g.stroke();
   };
   g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, r, a, a + sweep); g.closePath(); // seams
   rings.forEach((on, k) => tile(k)); g.fillStyle = "rgba(8,9,12,.62)"; g.fill("evenodd");
-  g.beginPath(); rings.forEach((on, k) => on || tile(k)); g.fillStyle = "rgba(13,15,19,.7)"; g.fill();
+  g.beginPath(); rings.forEach((on, k) => on || tile(k)); g.fillStyle = "rgba(11,12,15,.93)"; g.fill();
   g.beginPath(); rings.forEach((on, k) => on && tile(k)); g.fillStyle = "rgba(255,255,255,.07)"; g.fill();
-  edge(false); edge(true);
+  edge();
 }
 
 // win: index of the winning slice, lit: 0 -> 1 as it lights up

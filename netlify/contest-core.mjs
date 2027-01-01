@@ -69,11 +69,12 @@ export function followStatus(user, state) {
   return Object.hasOwn(state.followers.list, user) ? true : null; // absent = maybe followed after the file was made
 }
 
-// Wheel space as a ratio. Everyone starts equal; correct answers add up to 60% and mentions up
-// to 40% (each extra friend adds a little less), so nobody gets twice the space of anyone else.
-export const spaceFor = (mentions, correct) => {
+// Wheel space as a ratio. Everyone starts with 1. Correct answers add up to 2 more, by their share of
+// the questions out so far; a wrong or missing answer adds nothing. Mentions add up to 0.4, each extra
+// friend a little less. So the biggest space is at most 3.4 times the smallest.
+export const spaceFor = (mentions, correct, asked = RULES.questions) => {
   const extra = Math.max(0, mentions - RULES.minMentions);
-  return 10000 + Math.round(6000 * correct / RULES.questions) + Math.round(4000 * extra / (extra + 12));
+  return 10000 + (asked ? Math.round(20000 * correct / asked) : 0) + Math.round(4000 * extra / (extra + 12));
 };
 
 // posts: [{ id, title, publishedAt, url, thumb, comments: [{ user, text, at }] }]
@@ -131,7 +132,7 @@ export function buildContest(posts, state, me) {
       missing: answers.filter((a) => a.result !== "correct").map((a) => a.n),
       check: answers.filter((a) => a.result === "check").length, answers,
       rings: answers.filter((a, i) => questions[i].out).map((a) => a.result === "correct"), // question 1 first
-      space: ["JOINED", "BLANK", "ACTIVE"].includes(status) ? spaceFor(mentions, correct) : 0,
+      space: ["JOINED", "BLANK", "ACTIVE"].includes(status) ? spaceFor(mentions, correct, questions.filter((q) => q.out).length) : 0,
     };
   });
   const rank = { ACTIVE: 0, JOINED: 1, BLANK: 1, "NEEDS MORE MENTIONS": 2, DISQUALIFIED: 3 };
@@ -219,7 +220,7 @@ export function contestReport({ me, updatedAt, followers, namesMissing, stale },
   p("## Rules");
   p("- 1 to 30 January 2027, Bangladesh time. Instagram only. Live spin on 31 January, 10 different winners.");
   p("- To win: follow, like the announcement reel, mention at least 3 friends on it, answer all 30 questions correctly.");
-  p("- Only mentions on the announcement reel count, at most 3 from one comment (5 before the limit changed on 1 January). Any number of comments. Each friend counts once per person. More correct answers and more mentions = more space on the wheel, never twice as much as anyone else.");
+  p("- Only mentions on the announcement reel count, at most 3 from one comment (5 before the limit changed on 1 January). Any number of comments. Each friend counts once per person. More correct answers = more space on the wheel; a wrong or missing answer adds nothing. More mentions add a little. The biggest space is at most 3.4 times the smallest.");
   p("- NEEDS MORE MENTIONS: not on the wheel. JOINED: on the wheel, cannot win yet. BLANK: on the wheel without a name until everything is done. ACTIVE: everything done, in the final spin.");
   p("- Prizes: 1st and 2nd get a Doomsday 3D ticket at any Cineplex in Bangladesh, a Marvel themed T-shirt and exclusive Marvel themed merchandise. 3rd to 10th get exclusive Marvel themed merchandise.");
   p("- The final spin runs inside the app. Questions and answers are left out of this report on purpose.");
